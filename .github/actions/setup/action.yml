@@ -1,0 +1,29 @@
+name: Set up Dearly
+description: Installs Flutter, gets packages and writes config/env.json from the repository secrets and variables.
+
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@v2
+      with:
+        channel: stable
+        flutter-version: 3.50.1
+        cache: true
+
+    - name: Get packages
+      shell: bash
+      run: flutter pub get
+
+    - name: Write app settings
+      shell: bash
+      run: |
+        mkdir -p config
+        jq -n \
+          --arg url "$SUPABASE_URL" \
+          --arg key "$SUPABASE_KEY" \
+          --arg support "$SUPPORT_URL" \
+          --arg tiles "$MAP_TILES" \
+          --arg dark "$MAP_TILES_DARK" \
+          --arg credit "$MAP_CREDIT" \
+          '{SUPABASE_URL: $url, SUPABASE_KEY: $key, SUPPORT_URL: $support, MAP_TILES: $tiles, MAP_TILES_DARK: $dark, MAP_CREDIT: $credit}' \
+          > config/env.json

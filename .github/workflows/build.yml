@@ -1,0 +1,137 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+  SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+  MAP_TILES: ${{ vars.MAP_TILES }}
+  MAP_TILES_DARK: ${{ vars.MAP_TILES_DARK }}
+  MAP_CREDIT: ${{ vars.MAP_CREDIT }}
+
+jobs:
+  check:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: flutter analyze
+      - run: flutter test
+
+  web:
+    name: Website and web app
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: flutter build web --release --base-href /app/ --dart-define-from-file=config/env.json
+      - name: Put the site together
+        run: |
+          rm -rf public
+          cp -r site public
+          cp -r build/web public/app
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_KEY" ]; then
+            sed -i "s|supabaseUrl: ''|supabaseUrl: '$SUPABASE_URL'|; s|supabaseKey: ''|supabaseKey: '$SUPABASE_KEY'|" public/assets/config.js
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dearly-web
+          path: public
+
+  android:
+    name: Android
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: ./.github/actions/setup
+      - run: flutter build apk --release --dart-define-from-file=config/env.json
+      - run: flutter build appbundle --release --dart-define-from-file=config/env.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dearly-android
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+
+  windows:
+    name: Windows
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: flutter build windows --release --dart-define-from-file=config/env.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dearly-windows
+          path: build/windows/x64/runner/Release
+
+  macos:
+    name: macOS (Xcode 27, macOS 27 SDK)
+    needs: check
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require the macOS 27 SDK or later
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk macosx --show-sdk-version)
+          echo "macOS SDK $sdk"
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            echo "::error::macOS SDK $sdk is older than 27"
+            exit 1
+          fi
+      - uses: ./.github/actions/setup
+      - run: flutter build macos --release --dart-define-from-file=config/env.json
+      - name: Zip the app
+        run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/Dearly.app Dearly-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dearly-macos
+          path: Dearly-macos.zip
+
+  ios:
+    name: iOS (Xcode 27, iOS 27 SDK)
+    needs: check
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require the iOS 27 SDK or later
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK $sdk"
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            echo "::error::iOS SDK $sdk is older than 27"
+            exit 1
+          fi
+      - uses: ./.github/actions/setup
+      - run: flutter build ios --release --no-codesign --dart-define-from-file=config/env.json
+      - name: Package an unsigned ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr Dearly-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dearly-ios-unsigned
+          path: Dearly-unsigned.ipa

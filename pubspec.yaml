@@ -1,0 +1,67 @@
+name: dearly
+description: "Dearly - everything about the one you love, in one private space for two."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_ui: ^1.1.7
+  provider: ^6.1.5+1
+  hive_ce: ^2.24.0
+  supabase_flutter: ^2.18.3
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  home_widget: ^0.10.0
+  intl: ^0.20.3
+  window_manager: 0.5.1
+  path_provider: ^2.1.6
+  image_picker: ^1.2.4
+  http: ^1.6.0
+  uuid: ^4.6.0
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  geolocator: ^14.0.1
+  crypto: ^3.0.8
+  google_fonts: ^9.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter_launcher_icons:
+  image_path: "assets/brand/icon_rounded.png"
+  android: "launcher_icon"
+  image_path_android: "assets/brand/icon_full.png"
+  adaptive_icon_background: "#E8365D"
+  adaptive_icon_foreground: "assets/brand/icon_foreground.png"
+  adaptive_icon_monochrome: "assets/brand/icon_monochrome.png"
+  min_sdk_android: 24
+  ios: true
+  image_path_ios: "assets/brand/icon_full.png"
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/brand/icon_rounded.png"
+    background_color: "#FFF6F7"
+    theme_color: "#E8365D"
+  windows:
+    generate: true
+    image_path: "assets/brand/icon_rounded.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/brand/icon_rounded.png"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/mark.png

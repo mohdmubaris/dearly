@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dearly: everything about the one you love</title>
+<meta name="description" content="Dearly is one private space for two. Remember everything about your person, count down to special days, keep your moments, send love notes and play together. On Android, iPhone and iPad, Mac, Windows and the web.">
+<meta name="theme-color" content="#FEF5F7" id="theme-color">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dearly">
+<meta property="og:title" content="Dearly: everything about the one you love">
+<meta property="og:description" content="One private space for two. Favourites, special days, moments, love notes, games and more, on every device you own.">
+<meta property="og:image" content="assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/dearly.css">
+<link rel="stylesheet" href="home.css">
+<script src="assets/theme.js"></script>
+<script src="home.js" defer></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5 4.6 13a4.8 4.8 0 0 1 6.8-6.8l.6.6.6-.6a4.8 4.8 0 0 1 6.8 6.8z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.6 14.2a6 6 0 0 1 3.4 5.3"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21.5h4"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6.5l1.6 1.6 2.8-2.8M4 12.5l1.6 1.6 2.8-2.8M4 18.5l1.6 1.6 2.8-2.8M12 7h8M12 13h8M12 19h8"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17.2l4.6-4.2 3.4 3 2.6-2.2 5.6 4.6"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10.4" r="2.3"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M4.5 7.5l7.5 5.6 7.5-5.6"/></symbol>
+<symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 14a4.2 4.2 0 0 0 6.8 0M9 9.6v.6M15 9.6v.6"/></symbol>
+<symbol id="i-question" viewBox="0 0 24 24"><path d="M4 6.5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-5.5L7 20.5v-4a3 3 0 0 1-3-3z"/><path d="M10.2 8.4a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1M12 13.4v.1"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="M9 4v16M15 4v16M4 9h16M4 15h16"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.2-3.9-8.5S9.4 5.9 12 3.5z"/></symbol>
+<symbol id="i-widget" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L4 10.500l5.100-1.900zM18.5 15.500l.800 2.200 2.200.800-2.200.800-.800 2.200-.800-2.200-2.200-.800 2.200-.800z"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.200 0 1.800-.900 1.800-1.800 0-1.300-1-1.600-1-2.700 0-.900.800-1.500 1.700-1.500H17a3.500 3.500 0 0 0 3.500-3.500c0-4.200-3.800-7.500-8.500-7.500z"/><path d="M8 11.200v.100M11 7.800v.100M15.200 8.600v.100"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.400"/><path d="M6 6l3.600 3.600M14.400 14.400L18 18M18 6l-3.600 3.600M9.600 14.400L6 18"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.200M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.500 1.500M17.200 17.200l1.500 1.500M18.700 5.300l-1.500 1.500M6.800 17.200l-1.500 1.500"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.200A8.300 8.300 0 0 1 9.800 4 8.300 8.300 0 1 0 20 14.200z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7.500h16M4 12h16M4 16.500h16"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.400 4.400L19 7.500"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-android" viewBox="0 0 24 24"><rect x="6.500" y="2.500" width="11" height="19" rx="3"/><path d="M12 5.800v.100M10.500 18.300h3"/></symbol>
+<symbol id="i-ios" viewBox="0 0 24 24"><rect x="2.500" y="4.500" width="11" height="15" rx="2.400"/><rect x="16" y="8.500" width="5.500" height="11" rx="1.800"/></symbol>
+<symbol id="i-mac" viewBox="0 0 24 24"><rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 19h19"/></symbol>
+<symbol id="i-windows" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="12.500" rx="2.400"/><path d="M8.500 20.500h7M12 17v3.500"/></symbol>
+<symbol id="i-web" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="3"/><path d="M3 9h18M6.300 6.800h.100M8.900 6.800h.100"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="4.500" y="10" width="15" height="10.500" rx="2"/><path d="M3 7h18v3H3zM12 7v13.500M12 7c-1.200-3-4.600-3.600-4.600-1.600C7.400 6.800 9.600 7 12 7zM12 7c1.200-3 4.600-3.600 4.600-1.600C16.600 6.800 14.400 7 12 7z"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4.500M19 20v-5.500"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.900 11.700a2 2 0 0 0 2 1.800h5.200a2 2 0 0 0 2-1.800L17.500 7M10 11v5.500M14 11v5.500"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.200 18.500a4.200 4.200 0 0 1-.700-8.340 5.800 5.800 0 0 1 11.100-.560A4.500 4.500 0 0 1 17 18.500z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.400-5.500M19.500 4.300v4.400h-4.400"/></symbol>
+<symbol id="i-hug" viewBox="0 0 24 24"><circle cx="9" cy="12" r="5.500"/><circle cx="15" cy="12" r="5.500"/></symbol>
+<symbol id="i-kiss" viewBox="0 0 24 24"><path d="M3.500 12c2-3 4.200-4.500 5.700-4.500 1.200 0 2 .700 2.800 1.500.800-.800 1.600-1.500 2.800-1.500 1.500 0 3.700 1.500 5.700 4.500-2.200 3.300-5.200 5-8.500 5s-6.300-1.700-8.500-5zM3.500 12h17"/></symbol>
+<symbol id="i-thought" viewBox="0 0 24 24"><path d="M7.600 15.500a4 4 0 0 1-.600-7.960 5.500 5.500 0 0 1 10.500-.500A4.200 4.200 0 0 1 17 15.500z"/><path d="M8.500 19v.100M5.500 21.300v.100"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.800l2.500 5.200 5.700.800-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.800z"/></symbol>
+<symbol id="i-tack" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3.500H7L10 9zM12 12.500V20"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.500 2.800v5.400c0 4.600-3.100 8-7.500 9.800-4.400-1.800-7.500-5.200-7.500-9.800V5.800z"/><path d="M8.800 12.200l2.300 2.300 4.200-4.400"/></symbol>
+</svg>
+<div class="preloader" id="preloader" role="status" aria-label="Loading Dearly">
+<div class="loader"><i></i><i></i></div>
+</div>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav-wrap" id="top">
+<nav class="nav glass-strong" id="nav" aria-label="Main">
+<a class="brand" href="#top" aria-label="Dearly, back to top"><span class="brand-mark" aria-hidden="true"></span>Dearly</a>
+<button class="btn btn-ghost btn-icon btn-sm nav-menu" type="button" id="nav-menu" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+<svg class="ic ic-open" aria-hidden="true"><use href="#i-menu"/></svg>
+<svg class="ic ic-shut" aria-hidden="true"><use href="#i-close"/></svg>
+</button>
+<ul class="nav-links" id="nav-links">
+<li><a href="#features">Features</a></li>
+<li><a href="#distance">Long distance</a></li>
+<li><a href="#games">Games</a></li>
+<li><a href="#privacy">Privacy</a></li>
+<li><a href="#get">Get the app</a></li>
+<li class="nav-links-cta"><a class="btn btn-primary" href="app/">Open the web app</a></li>
+</ul>
+<div class="nav-actions">
+<button class="btn btn-ghost btn-icon btn-sm theme-toggle" type="button" id="theme-toggle" aria-label="Switch to dark mode">
+<svg class="ic ic-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+<svg class="ic ic-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+</button>
+<a class="btn btn-primary btn-sm nav-cta" href="app/">Open the web app</a>
+</div>
+</nav>
+</header>
+
+<main id="main">
+
+<section class="hero" aria-labelledby="hero-title">
+<div class="wrap hero-grid">
+<div class="hero-copy">
+<p class="eyebrow hero-eyebrow reveal"><span class="heart" aria-hidden="true"></span>One private space for two</p>
+<h1 class="display hero-title reveal" id="hero-title">Everything about the one you <em class="grad-text">love</em>.</h1>
+<p class="lead hero-lead reveal">Dearly keeps their favourites, your special days, your moments and your little rituals in one calm place that only the two of you can open.</p>
+<div class="hero-cta reveal">
+<a class="btn btn-primary btn-lg" href="app/">Open the web app<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+<a class="btn btn-ghost btn-lg" href="#features">See what's inside<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></a>
+</div>
+<div class="hero-platforms reveal">
+<p class="hero-platforms-label" id="made-for">Made for</p>
+<ul class="platforms" aria-labelledby="made-for">
+<li class="chip"><svg class="ic" aria-hidden="true"><use href="#i-android"/></svg>Android</li>
+<li class="chip"><svg class="ic" aria-hidden="true"><use href="#i-ios"/></svg>iPhone and iPad</li>
+<li class="chip"><svg class="ic" aria-hidden="true"><use href="#i-mac"/></svg>Mac</li>
+<li class="chip"><svg class="ic" aria-hidden="true"><use href="#i-windows"/></svg>Windows</li>
+<li class="chip"><svg class="ic" aria-hidden="true"><use href="#i-web"/></svg>Web</li>
+</ul>
+</div>
+</div>
+
+<div class="hero-stage reveal" data-loop role="img" aria-label="Preview of the Dearly home screen: 482 days together since 12 August 2025, love taps, moods, the next special day and today's question.">
+<div class="stage-glow"></div>
+<div class="rise">
+<span class="heart"></span><span class="heart"></span><span class="heart"></span><span class="heart"></span><span class="heart"></span><span class="heart"></span><span class="heart"></span>
+</div>
+
+<div class="phone-box">
+<div class="phone">
+<div class="phone-screen">
+<div class="ph-wash"></div>
+<div class="ph-status"><span>9:41</span><i class="ph-island"></i><span class="ph-sig"><i></i><i></i><i></i><b></b></span></div>
+<div class="ph-head">
+<div><p class="ph-hello">Good evening</p><p class="ph-name">Adam</p></div>
+<span class="ph-bell"><svg class="ic"><use href="#i-bell"/></svg><i></i></span>
+</div>
+<div class="ph-hero glass">
+<div class="ph-pair">
+<span class="av av-m">M</span>
+<span class="ph-link"><span class="heart ph-beat"></span></span>
+<span class="av av-a">A</span>
+</div>
+<p class="ph-days display" id="days-count" data-count="482">482</p>
+<p class="ph-days-label">days together</p>
+<p class="ph-since">Since 12 Aug 2025</p>
+</div>
+<div class="ph-taps">
+<span class="ph-tap"><svg class="ic"><use href="#i-heart"/></svg>Heart</span>
+<span class="ph-tap"><svg class="ic"><use href="#i-hug"/></svg>Hug</span>
+<span class="ph-tap"><svg class="ic"><use href="#i-kiss"/></svg>Kiss</span>
+<span class="ph-tap"><svg class="ic"><use href="#i-thought"/></svg>Thinking</span>
+</div>
+<div class="ph-duo">
+<div class="ph-card glass">
+<p class="ph-k">Mood</p>
+<div class="faces"><span class="face face-a"><i></i></span><span class="face face-b"><i></i></span></div>
+<p class="ph-s">Happy, and calm</p>
+</div>
+<div class="ph-card glass">
+<p class="ph-k">Next up</p>
+<div class="ph-next">
+<svg class="ring" viewBox="0 0 40 40"><circle class="ring-bg" cx="20" cy="20" r="16"/><circle class="ring-fg" cx="20" cy="20" r="16" pathLength="100"/></svg>
+<p class="ph-next-n">12</p>
+</div>
+<p class="ph-s">Maya's birthday, in 12 days</p>
+</div>
+</div>
+<div class="ph-card ph-q glass">
+<p class="ph-k">Today's question</p>
+<p class="ph-q-text">What small thing made you smile this week?</p>
+<p class="ph-q-foot"><span class="av av-m av-xs">M</span>Maya has answered. Your turn.</p>
+</div>
+<div class="ph-tabs glass-strong">
+<span class="ph-tab on"><svg class="ic"><use href="#i-heart"/></svg>Home</span>
+<span class="ph-tab"><svg class="ic"><use href="#i-user"/></svg>Maya</span>
+<span class="ph-tab"><svg class="ic"><use href="#i-image"/></svg>Moments</span>
+<span class="ph-tab"><svg class="ic"><use href="#i-grid"/></svg>Play</span>
+<span class="ph-tab"><svg class="ic"><use href="#i-calendar"/></svg>Days</span>
+</div>
+</div>
+</div>
+</div>
+
+<div class="float float-tap glass-strong" id="tap-card">
+<span class="float-ping"><svg class="ic"><use id="tap-use" href="#i-hug"/></svg></span>
+<div class="tap-body"><p class="float-t" id="tap-title">A hug from Maya</p><p class="float-s" id="tap-sub">Just now</p></div>
+</div>
+<div class="float float-count glass-strong">
+<div class="float-ring"><svg class="ring" viewBox="0 0 40 40"><circle class="ring-bg" cx="20" cy="20" r="16"/><circle class="ring-fg ring-fg-2" cx="20" cy="20" r="16" pathLength="100"/></svg><span>23</span></div>
+<div><p class="float-t">Anniversary</p><p class="float-s">in 23 days</p></div>
+</div>
+<div class="float float-mood glass-strong">
+<span class="face face-a face-lg"><i></i></span>
+<div><p class="float-s">Maya feels</p><p class="float-t">Loved</p></div>
+</div>
+<div class="float float-note glass-strong">
+<p class="float-k"><svg class="ic"><use href="#i-tack"/></svg>Pinned note</p>
+<p class="float-note-text">Dinner is on me tonight. Wear the green dress.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="marquee" aria-label="What you will find inside Dearly" data-loop>
+<div class="marquee-track" id="marquee-track">
+<ul class="marquee-group">
+<li class="chip"><span class="heart" aria-hidden="true"></span>Favourites</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Special days</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Live countdowns</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Reminders</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Bucket list</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Moments</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Passcode vault</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Places</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Love notes</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Time capsules</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Moods</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Love taps</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Daily question</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Games for two</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Long distance</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Widgets</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Gentle hints</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Six colours</li>
+<li class="chip"><span class="heart" aria-hidden="true"></span>Works offline</li>
+</ul>
+</div>
+</section>
+
+<section class="sec" id="features" aria-labelledby="features-title">
+<div class="wrap">
+<header class="sec-head reveal">
+<p class="eyebrow">Features</p>
+<h2 class="display sec-title" id="features-title">Everything, in one place</h2>
+<p class="lead">All the things couples keep in their heads, their notes and their camera rolls, gathered into one calm space for two.</p>
+</header>
+<ul class="feat-grid" id="feat-grid">
+<li class="feat feat-wide glass reveal">
+<div class="feat-main">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span>
+<h3>Know your person</h3>
+<p>Dishes, sizes, flowers, music, allergies and all the little things, noted in one place.</p>
+</div>
+<ul class="feat-tags" aria-label="Examples of what you can note">
+<li>Masala chai</li><li>Peonies</li><li>Ring size 6</li><li>Shoe 38</li><li>Old jazz</li><li>No mushrooms</li><li>Quality time</li>
+<li class="feat-tag-lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Gift idea, only me</li>
+</ul>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+<h3>Special days</h3>
+<p>Anniversaries, birthdays and trips, with live countdowns and automatic milestones.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></span>
+<h3>Reminders</h3>
+<p>One-off or repeating, plus a nudge before every special day.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></span>
+<h3>Bucket list</h3>
+<p>Shared dreams by category, ticked off together with a little celebration.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span>
+<h3>Moments</h3>
+<p>A private timeline of photos, notes and places, with a passcode vault.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></span>
+<h3>Places</h3>
+<p>A map of your special places: memories, favourites and a wish list.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span>
+<h3>Love notes and time capsules</h3>
+<p>Pin a note to their home screen, or seal a letter for later.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></span>
+<h3>Moods and love taps</h3>
+<p>Share how you feel. Send a heart, a hug or a kiss.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-question"/></svg></span>
+<h3>Daily question</h3>
+<p>You both answer, then the answers are revealed together.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></span>
+<h3>Games and puzzles for two</h3>
+<p>Nine to play, turn-based when you are apart or pass-and-play.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span>
+<h3>Long distance</h3>
+<p>Both local times, the distance, their weather and a reunion countdown.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-widget"/></svg></span>
+<h3>Widgets on every device</h3>
+<p>Days together, your next special day and the latest note, at a glance.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span>
+<h3>Gentle hints</h3>
+<p>Suggestions made on your device, like a gift hint before a birthday.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg></span>
+<h3>Make it yours</h3>
+<p>Light and dark mode, and six colours to choose from.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
+<h3>Private by design</h3>
+<p>Only the two of you can see what you add.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span>
+<h3>Alone or together</h3>
+<p>Start solo, invite your partner with a code, and everything merges. Works offline.</p>
+</li>
+<li class="feat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></span>
+<h3>Help when you need it</h3>
+<p>In-app help and a support portal, whenever something is unclear.</p>
+</li>
+</ul>
+</div>
+</section>
+
+<section class="sec stories" id="stories" aria-label="A closer look">
+<div class="wrap">
+
+<article class="story reveal">
+<div class="story-copy">
+<p class="eyebrow">Know your person</p>
+<h2 class="display story-title">Remember everything</h2>
+<p class="lead">The dish they always order, the flowers they love, the size of their ring. Note it once and it is there when it matters.</p>
+<ul class="ticks">
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Favourite dishes, drinks, places, colours, music and films</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Ring, shoe and dress sizes, dislikes and allergies</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Gift ideas you can mark "Only me", so the surprise stays one</li>
+</ul>
+</div>
+<div class="story-art art-person" data-loop role="img" aria-label="A sample profile for Maya showing favourite colours, favourites, sizes, things to avoid and a private gift idea.">
+<div class="art-blob"></div>
+<div class="person glass">
+<div class="person-head">
+<span class="av av-m">M</span>
+<div><p class="person-name">Maya</p><p class="person-sub">31 things noted</p></div>
+<span class="badge">Love language: quality time</span>
+</div>
+<p class="person-k">Favourite colours</p>
+<div class="swatches">
+<span style="--c:#9DB8A4"></span><span style="--c:#F2B8C6"></span><span style="--c:#31406B"></span><span style="--c:#F1E4C8"></span><span style="--c:#7C416B"></span>
+</div>
+<p class="person-k">Favourites</p>
+<div class="tags">
+<span>Butter chicken</span><span>Masala chai</span><span>Peonies</span><span>Old jazz</span><span>Seaside towns</span>
+</div>
+<div class="person-cols">
+<div>
+<p class="person-k">Sizes</p>
+<div class="tags tags-plain"><span>Ring 6</span><span>Shoe 38</span><span>Dress M</span></div>
+</div>
+<div>
+<p class="person-k">Avoid</p>
+<div class="tags tags-warn"><span>Mushrooms</span><span>Peanuts</span></div>
+</div>
+</div>
+</div>
+<div class="gift glass-strong">
+<span class="gift-ic"><svg class="ic"><use href="#i-gift"/></svg></span>
+<div><p class="float-t">Silver locket</p><p class="float-s">Gift idea</p></div>
+<span class="badge"><svg class="ic"><use href="#i-lock"/></svg>Only me</span>
+</div>
+</div>
+</article>
+
+<article class="story story-flip reveal">
+<div class="story-copy">
+<p class="eyebrow">Special days and reminders</p>
+<h2 class="display story-title">Never miss a day</h2>
+<p class="lead">Anniversaries, birthdays, first dates, trips and reunions, each with a live countdown and a nudge before it arrives.</p>
+<ul class="ticks">
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Yearly repeats, set once</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Automatic milestones: 100 days, 1 year, 1,000 days</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>One-off or repeating reminders for everything else</li>
+</ul>
+</div>
+<div class="story-art art-days" data-loop role="img" aria-label="A sample countdown to an anniversary on 12 August, with milestones and a reminder about Maya's birthday.">
+<div class="art-blob"></div>
+<div class="count glass">
+<div class="count-head">
+<span class="feat-ic"><svg class="ic"><use href="#i-calendar"/></svg></span>
+<div><p class="count-title">Our anniversary</p><p class="count-sub">12 August, repeats every year</p></div>
+</div>
+<div class="count-units" id="countdown">
+<div class="unit"><span class="unit-n display" data-unit="d">250</span><span class="unit-l">days</span></div>
+<div class="unit"><span class="unit-n display" data-unit="h">08</span><span class="unit-l">hours</span></div>
+<div class="unit"><span class="unit-n display" data-unit="m">42</span><span class="unit-l">minutes</span></div>
+<div class="unit unit-sec"><span class="unit-n display" data-unit="s">17</span><span class="unit-l">seconds</span></div>
+</div>
+<div class="miles">
+<span class="mile done"><svg class="ic"><use href="#i-check"/></svg>100 days</span>
+<span class="mile done"><svg class="ic"><use href="#i-check"/></svg>1 year</span>
+<span class="mile"><svg class="ic"><use href="#i-star"/></svg>1,000 days next</span>
+</div>
+</div>
+<div class="toast glass-strong">
+<span class="toast-ic"><svg class="ic"><use href="#i-bell"/></svg></span>
+<div><p class="float-t">Maya's birthday in 12 days</p><p class="float-s">Hint: she keeps mentioning peonies</p></div>
+</div>
+</div>
+</article>
+
+<article class="story reveal">
+<div class="story-copy">
+<p class="eyebrow">Moments and places</p>
+<h2 class="display story-title">Keep your moments</h2>
+<p class="lead">A private timeline of memories with photos, a note and a place, and a map of everywhere that matters to you both.</p>
+<ul class="ticks">
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Drop a pin, use your current location or search</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Memories, favourites and a wish list of places to go</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>A passcode vault for the ones that are just yours</li>
+</ul>
+</div>
+<div class="story-art art-moments" data-loop role="img" aria-label="A sample map with three pinned places and a timeline of three moments, one of them locked in the vault.">
+<div class="art-blob"></div>
+<div class="map glass">
+<svg class="map-svg" viewBox="0 0 440 280" preserveAspectRatio="xMidYMid slice">
+<rect class="m-land" width="440" height="280"/>
+<path class="m-water" d="M-10 196c46-22 88-20 128 2s82 30 126 8 96-52 206-30v114H-10z"/>
+<path class="m-park" d="M286 34c30-12 74-8 92 14s10 50-18 60-62 4-80-14-22-48 6-60z"/>
+<path class="m-park" d="M34 60c18-10 44-6 54 10s2 34-16 40-40 0-48-14-6-28 10-36z"/>
+<path class="m-road m-road-lg" d="M-10 136c70-14 120-10 176 6s112 10 284-34"/>
+<path class="m-road m-road-lg" d="M178-10c-8 60 6 104 40 146s42 82 30 154"/>
+<path class="m-road" d="M-10 50c60 10 110 6 150-14"/>
+<path class="m-road" d="M96 290c6-50 0-90-22-150"/>
+<path class="m-road" d="M450 172c-60-6-104 2-140 30"/>
+<path class="m-road" d="M330-10c-10 50-4 90 22 132"/>
+<path class="m-route" d="M88 112c40 40 96 30 134-12s90-40 128-8"/>
+<g class="pin pin-1"><path d="M88 112c-9-11-15-19-15-27a15 15 0 0 1 30 0c0 8-6 16-15 27z"/><circle cx="88" cy="85" r="5.500"/></g>
+<g class="pin pin-2"><path d="M222 100c-9-11-15-19-15-27a15 15 0 0 1 30 0c0 8-6 16-15 27z"/><circle cx="222" cy="73" r="5.500"/></g>
+<g class="pin pin-3"><path d="M350 92c-9-11-15-19-15-27a15 15 0 0 1 30 0c0 8-6 16-15 27z"/><circle cx="350" cy="65" r="5.500"/></g>
+</svg>
+<div class="map-tags">
+<span class="map-tag"><i style="--c:var(--p)"></i>Memories</span>
+<span class="map-tag"><i style="--c:var(--p2)"></i>Favourites</span>
+<span class="map-tag"><i style="--c:var(--muted)"></i>Wish list</span>
+</div>
+</div>
+<div class="tl glass-strong">
+<div class="tl-row">
+<span class="ph ph-1"><i></i></span>
+<div><p class="float-t">Picnic by the lake</p><p class="float-s">14 Sep, Lakeside park</p></div>
+</div>
+<div class="tl-row">
+<span class="ph ph-2"><i></i></span>
+<div><p class="float-t">Our first trip</p><p class="float-s">2 Nov, the coast</p></div>
+</div>
+<div class="tl-row">
+<span class="ph ph-3"><svg class="ic"><use href="#i-lock"/></svg></span>
+<div><p class="float-t">Just ours</p><p class="float-s">In the vault</p></div>
+</div>
+</div>
+</div>
+</article>
+
+</div>
+</section>
+
+<section class="sec" id="distance" aria-labelledby="distance-title">
+<div class="wrap">
+<header class="sec-head reveal">
+<p class="eyebrow">Long distance</p>
+<h2 class="display sec-title" id="distance-title">Close, even when you are far</h2>
+<p class="lead">Both local times, the distance between you, the weather where they are and a countdown to your next reunion.</p>
+</header>
+<div class="ld glass reveal" data-loop>
+<div class="ld-side">
+<p class="ld-who"><span class="av av-a av-sm" aria-hidden="true">A</span>You</p>
+<p class="ld-time display" id="clock-you">09:41</p>
+<p class="ld-meta" id="clock-you-meta">Your local time</p>
+</div>
+<div class="ld-mid">
+<svg class="ld-arc" viewBox="0 0 600 190" aria-hidden="true" focusable="false">
+<path class="arc-line" d="M60 150A400 400 0 0 1 540 150"/>
+<circle class="arc-halo" cx="60" cy="150" r="15"/>
+<circle class="arc-halo" cx="540" cy="150" r="15"/>
+<circle class="arc-dot" cx="60" cy="150" r="7"/>
+<circle class="arc-dot" cx="540" cy="150" r="7"/>
+<g class="arc-fly"><path class="arc-heart" transform="translate(284 54) scale(1.35)" d="M12 21.35l-1.450-1.320C5.400 15.360 2 12.280 2 8.500 2 5.420 4.420 3 7.500 3c1.740 0 3.410.810 4.500 2.090C13.090 3.810 14.760 3 16.500 3 19.580 3 22 5.420 22 8.500c0 3.780-3.400 6.860-8.550 11.540L12 21.350z"/></g>
+</svg>
+<p class="ld-km"><span class="display">6,318</span> km apart</p>
+<ul class="ld-facts">
+<li><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Reunion in 23 days</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>24&deg; and clear where Maya is</li>
+</ul>
+</div>
+<div class="ld-side">
+<p class="ld-who"><span class="av av-m av-sm" aria-hidden="true">M</span>Maya</p>
+<p class="ld-time display" id="clock-maya">14:11</p>
+<p class="ld-meta" id="clock-maya-meta">4.5 hours ahead</p>
+</div>
+</div>
+<p class="ld-foot reveal"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Live location is never tracked. Each of you just sets a home city. The figures above are a sample.</p>
+</div>
+</section>
+
+<section class="sec" id="games" aria-labelledby="games-title">
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+<symbol id="g-four" viewBox="0 0 24 24"><circle cx="6.500" cy="8" r="2.300"/><circle cx="12" cy="8" r="2.300"/><circle cx="17.500" cy="8" r="2.300"/><circle cx="6.500" cy="16" r="2.300"/><circle cx="12" cy="16" r="2.300"/><circle cx="17.500" cy="16" r="2.300"/></symbol>
+<symbol id="g-memory" viewBox="0 0 24 24"><rect x="3.500" y="5.500" width="7.500" height="13" rx="2"/><rect x="13" y="5.500" width="7.500" height="13" rx="2"/><path d="M7.200 12h.100M16.700 12h.100"/></symbol>
+<symbol id="g-sync" viewBox="0 0 24 24"><path d="M4 9h13l-3-3M20 15H7l3 3"/></symbol>
+<symbol id="g-slide" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><path d="M14.500 16.500h4M16.500 14.500l2 2-2 2"/></symbol>
+<symbol id="g-cards" viewBox="0 0 24 24"><rect x="5" y="3.500" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+<symbol id="g-spin" viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7"/><path d="M12 13.500V6.500M12 13.500l6 3.500M12 13.500l-6 3.500M10.500 2.500h3L12 5z"/></symbol>
+<symbol id="g-doodle" viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18zM14.500 6.500l3 3"/></symbol>
+</svg>
+<div class="wrap">
+<header class="sec-head sec-head-row reveal">
+<div>
+<p class="eyebrow">Games and puzzles</p>
+<h2 class="display sec-title" id="games-title">Play together</h2>
+<p class="lead">Nine little games for two. Turn-based when you are apart, pass-and-play on one phone when you are not.</p>
+</div>
+<div class="strip-nav">
+<button class="btn btn-ghost btn-icon" type="button" id="strip-prev" aria-label="Scroll games back"><svg class="ic ic-flip" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+<button class="btn btn-ghost btn-icon" type="button" id="strip-next" aria-label="Scroll games forward"><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+</div>
+</header>
+</div>
+<div class="strip-wrap reveal">
+<ul class="strip" id="strip" tabindex="0" aria-label="The games in Dearly">
+<li class="game glass"><span class="game-ic"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></span><h3>Tic-tac-hearts</h3><p>Three in a row, with hearts.</p></li>
+<li class="game glass"><span class="game-ic"><svg class="ic" aria-hidden="true"><use href="#g-four"/></svg></span><h3>Four in a row</h3><p>Drop, block and connect four.</p></li>
+<li class="game glass"><span class="game-ic"><svg class="ic" aria-hidden="true"><use href="#g-memory"/></svg></span><h3>Memory match</h3><p>Turn the cards, find the pairs.</p></li>
+<li class="game glass"><span class="game-ic"><svg class="ic" aria-hidden="true"><use href="#g-sync"/></svg></span><h3>In sync</h3><p>This or that: do you pick the same?</p></li>
+<li class="game glass"><span class="game-ic"><svg class="ic" aria-hidden="true"><use href="#i-question"/></svg></span><h3>Know me quiz</h3><p>Built from what you have noted about each other.</p></li>
+<li class="game glass"><span class="game-ic"><svg class="ic" aria-hidden="true"><use href="#g-slide"/></svg></span><h3>Slide puzzle</h3><p>Made from your own photo.</p></li>
+<li class="game glass"><span class="game-ic"><svg class="ic" aria-hidden="true"><use href="#g-cards"/></svg></span><h3>Talk cards</h3><p>Questions that start a good conversation.</p></li>
+<li class="game glass"><span class="game-ic"><svg class="ic" aria-hidden="true"><use href="#g-spin"/></svg></span><h3>Date-night spinner</h3><p>Spin, and let it pick tonight.</p></li>
+<li class="game glass"><span class="game-ic"><svg class="ic" aria-hidden="true"><use href="#g-doodle"/></svg></span><h3>Doodles</h3><p>Draw something for each other.</p></li>
+</ul>
+</div>
+<div class="wrap">
+<div class="play glass reveal">
+<div class="play-copy">
+<p class="eyebrow">Try one now</p>
+<h3 class="display play-title">Tic-tac-hearts</h3>
+<p class="play-text">You are the hearts. Get three in a row before the computer does.</p>
+<p class="ttt-status" id="ttt-status" role="status" aria-live="polite">Your turn. Place a heart.</p>
+<dl class="ttt-score">
+<div><dt>You</dt><dd id="score-you">0</dd></div>
+<div><dt>Draws</dt><dd id="score-draw">0</dd></div>
+<div><dt>Computer</dt><dd id="score-cpu">0</dd></div>
+</dl>
+<button class="btn btn-soft" type="button" id="ttt-reset"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>New game</button>
+</div>
+<div class="ttt-box">
+<div class="ttt" id="ttt" role="group" aria-label="Tic-tac-hearts board">
+<button class="cell" type="button" data-i="0"></button>
+<button class="cell" type="button" data-i="1"></button>
+<button class="cell" type="button" data-i="2"></button>
+<button class="cell" type="button" data-i="3"></button>
+<button class="cell" type="button" data-i="4"></button>
+<button class="cell" type="button" data-i="5"></button>
+<button class="cell" type="button" data-i="6"></button>
+<button class="cell" type="button" data-i="7"></button>
+<button class="cell" type="button" data-i="8"></button>
+<span class="ttt-line" id="ttt-line" aria-hidden="true"></span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="studio" aria-labelledby="studio-title">
+<div class="wrap studio-grid">
+<div class="studio-copy reveal">
+<p class="eyebrow">Make it yours</p>
+<h2 class="display sec-title" id="studio-title">Pick a colour. Watch everything follow.</h2>
+<p class="lead">Dearly comes in light and dark, with six colours. Try them here: this whole page changes with you, just as the app does.</p>
+</div>
+<div class="studio glass reveal">
+<div class="studio-block">
+<p class="studio-k" id="studio-colour">Colour <span id="accent-name">Rose</span></p>
+<div class="sw-row" role="group" aria-labelledby="studio-colour">
+<button class="sw" type="button" data-accent="rose" aria-pressed="true" style="--a:#E8365D;--b:#FF8F70"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Rose</button>
+<button class="sw" type="button" data-accent="sunset" aria-pressed="false" style="--a:#F2622E;--b:#FFB23F"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Sunset</button>
+<button class="sw" type="button" data-accent="orchid" aria-pressed="false" style="--a:#8B5CF6;--b:#D46BE8"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Orchid</button>
+<button class="sw" type="button" data-accent="ocean" aria-pressed="false" style="--a:#2F7BF6;--b:#29C5E6"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Ocean</button>
+<button class="sw" type="button" data-accent="mint" aria-pressed="false" style="--a:#0FA37F;--b:#6EDC9A"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Mint</button>
+<button class="sw" type="button" data-accent="berry" aria-pressed="false" style="--a:#B4307C;--b:#F06BA8"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Berry</button>
+</div>
+</div>
+<div class="studio-block">
+<p class="studio-k" id="studio-mode">Appearance</p>
+<div class="seg" role="group" aria-labelledby="studio-mode">
+<button type="button" data-mode="light" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Light</button>
+<button type="button" data-mode="dark" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>Dark</button>
+</div>
+</div>
+<div class="studio-demo" aria-hidden="true">
+<div class="demo-card">
+<div class="ph-pair"><span class="av av-m">M</span><span class="ph-link"><span class="heart ph-beat"></span></span><span class="av av-a">A</span></div>
+<p class="demo-n display grad-text">482</p>
+<p class="demo-l">days together</p>
+</div>
+<div class="demo-side">
+<span class="btn btn-primary btn-sm">Send a hug</span>
+<span class="badge">Next up in 12 days</span>
+<span class="demo-bar"><i></i></span>
+<span class="demo-bar demo-bar-2"><i></i></span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="privacy" aria-labelledby="privacy-title">
+<div class="wrap">
+<header class="sec-head reveal">
+<p class="eyebrow">Privacy</p>
+<h2 class="display sec-title" id="privacy-title">Private by design</h2>
+<p class="lead">What you add is for the two of you. That is the whole point.</p>
+</header>
+<ul class="priv-grid">
+<li class="priv glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span>
+<h3>Only the two of you</h3>
+<p>What you add can be seen by you and your partner. Nobody else.</p>
+</li>
+<li class="priv glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-bars"/></svg></span>
+<h3>Counts, never contents</h3>
+<p>The team behind Dearly sees counts, never the contents of what you save.</p>
+</li>
+<li class="priv glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></span>
+<h3>Yours to delete</h3>
+<p>You can delete your account any time you choose.</p>
+</li>
+</ul>
+<ul class="priv-notes reveal">
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Live location is never tracked</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Hints are made on your device</li>
+<li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>A passcode vault for moments that are just yours</li>
+</ul>
+</div>
+</section>
+
+<section class="sec" id="get" aria-labelledby="get-title">
+<div class="wrap">
+<header class="sec-head reveal">
+<p class="eyebrow">Get the app</p>
+<h2 class="display sec-title" id="get-title">On every device you own</h2>
+<p class="lead">The web app is open today. The apps for your phone and computer are coming soon.</p>
+</header>
+<ul class="plat-grid">
+<li class="plat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-android"/></svg></span>
+<h3>Android</h3>
+<p>Home screen widgets for days together, your next special day and the latest love note.</p>
+<span class="badge mute">Coming soon</span>
+</li>
+<li class="plat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-ios"/></svg></span>
+<h3>iPhone and iPad</h3>
+<p>Home screen widgets for days together, your next special day and the latest love note.</p>
+<span class="badge mute">Coming soon</span>
+</li>
+<li class="plat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-mac"/></svg></span>
+<h3>Mac</h3>
+<p>A small floating card that keeps your person on your desktop.</p>
+<span class="badge mute">Coming soon</span>
+</li>
+<li class="plat glass reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-windows"/></svg></span>
+<h3>Windows</h3>
+<p>A small floating card that keeps your person on your desktop.</p>
+<span class="badge mute">Coming soon</span>
+</li>
+<li class="plat plat-web glass-strong reveal">
+<span class="feat-ic"><svg class="ic" aria-hidden="true"><use href="#i-web"/></svg></span>
+<h3>Web</h3>
+<p>Nothing to install. Dearly opens in your browser, on any device.</p>
+<a class="btn btn-primary btn-sm" href="app/">Open the web app</a>
+</li>
+</ul>
+</div>
+</section>
+
+<section class="sec" id="faq" aria-labelledby="faq-title">
+<div class="wrap faq-grid">
+<header class="faq-head reveal">
+<p class="eyebrow">Questions</p>
+<h2 class="display sec-title" id="faq-title">Good to know</h2>
+<p class="lead">Short answers to the things people ask first.</p>
+<a class="link-arrow" href="support/">Visit the help centre<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</header>
+<div class="faq reveal" id="faq-list">
+<div class="qa glass open">
+<h3><button class="qa-btn" type="button" id="qa-b-1" aria-expanded="true" aria-controls="qa-1">What is Dearly?<span class="qa-ic" aria-hidden="true"></span></button></h3>
+<div class="qa-panel" id="qa-1" role="region" aria-labelledby="qa-b-1"><div class="qa-inner"><p>Dearly is one private space for two. You note everything about your person, keep your special days, moments and places, send love notes and love taps, answer a daily question and play games together.</p></div></div>
+</div>
+<div class="qa glass">
+<h3><button class="qa-btn" type="button" id="qa-b-2" aria-expanded="false" aria-controls="qa-2">Can I start on my own?<span class="qa-ic" aria-hidden="true"></span></button></h3>
+<div class="qa-panel" id="qa-2" role="region" aria-labelledby="qa-b-2"><div class="qa-inner"><p>Yes. Start on your own, then invite your partner with a 6-character code. When they join, everything merges into one shared space.</p></div></div>
+</div>
+<div class="qa glass">
+<h3><button class="qa-btn" type="button" id="qa-b-3" aria-expanded="false" aria-controls="qa-3">Who can see what we add?<span class="qa-ic" aria-hidden="true"></span></button></h3>
+<div class="qa-panel" id="qa-3" role="region" aria-labelledby="qa-b-3"><div class="qa-inner"><p>Only the two of you. The team behind Dearly sees counts, never contents, and you can delete your account any time.</p></div></div>
+</div>
+<div class="qa glass">
+<h3><button class="qa-btn" type="button" id="qa-b-4" aria-expanded="false" aria-controls="qa-4">Does Dearly track where we are?<span class="qa-ic" aria-hidden="true"></span></button></h3>
+<div class="qa-panel" id="qa-4" role="region" aria-labelledby="qa-b-4"><div class="qa-inner"><p>No. Live location is never tracked. For long distance, each of you just sets a home city. The places on your map are pins you choose to drop.</p></div></div>
+</div>
+<div class="qa glass">
+<h3><button class="qa-btn" type="button" id="qa-b-5" aria-expanded="false" aria-controls="qa-5">Does it work without a connection?<span class="qa-ic" aria-hidden="true"></span></button></h3>
+<div class="qa-panel" id="qa-5" role="region" aria-labelledby="qa-b-5"><div class="qa-inner"><p>Yes. Dearly works offline and syncs when you are back online.</p></div></div>
+</div>
+<div class="qa glass">
+<h3><button class="qa-btn" type="button" id="qa-b-6" aria-expanded="false" aria-controls="qa-6">Which devices can I use it on?<span class="qa-ic" aria-hidden="true"></span></button></h3>
+<div class="qa-panel" id="qa-6" role="region" aria-labelledby="qa-b-6"><div class="qa-inner"><p>Dearly is made for Android, iPhone and iPad, Mac, Windows and the web. The web app is open now, and the other apps are coming soon.</p></div></div>
+</div>
+</div>
+</div>
+</section>
+
+</main>
+
+<footer class="foot">
+<div class="wrap foot-in">
+<div class="foot-brand">
+<a class="brand" href="#top" aria-label="Dearly, back to top"><span class="brand-mark" aria-hidden="true"></span>Dearly</a>
+<p>Everything about the one you love.</p>
+</div>
+<ul class="foot-links">
+<li><a href="#features">Features</a></li>
+<li><a href="support/">Help</a></li>
+<li><a href="app/">Open the web app</a></li>
+</ul>
+<p class="foot-copy">&copy; <span id="year">2026</span> Dearly. One private space for two.</p>
+</div>
+</footer>
+</body>
+</html>

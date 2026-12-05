@@ -1,0 +1,207 @@
+import 'dart:io';
+
+import 'package:dearly/app.dart';
+import 'package:dearly/core/dates.dart';
+import 'package:dearly/core/models.dart';
+import 'package:dearly/data/store.dart';
+import 'package:dearly/screens/games/four.dart';
+import 'package:dearly/screens/games/tictac.dart';
+import 'package:dearly/services/account.dart';
+import 'package:dearly/services/cloud.dart';
+import 'package:dearly/services/media.dart';
+import 'package:dearly/services/notifications.dart';
+import 'package:dearly/services/widget_bridge.dart';
+import 'package:dearly/ui/glass.dart';
+import 'package:dearly/ui/motion.dart';
+import 'package:dearly/ui/theme.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive_ce.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+late Store store;
+late Media media;
+late Cloud cloud;
+late Account account;
+
+Widget harness(Nav nav) => MultiProvider(
+  providers: [
+    ChangeNotifierProvider.value(value: store),
+    ChangeNotifierProvider.value(value: media),
+    ChangeNotifierProvider.value(value: cloud),
+    ChangeNotifierProvider.value(value: nav),
+    Provider.value(value: account),
+    Provider.value(value: Notifications(store)),
+    Provider.value(value: WidgetBridge(store)),
+  ],
+  child: const DearlyApp(),
+);
+
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+}
+
+void size(WidgetTester tester, double width, double height) {
+  tester.view.physicalSize = Size(width, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+void main() {
+  setUpAll(() async {
+    Motion.reduce = true;
+    Fonts.google = false;
+    Haptic.enabled = false;
+    final dir = await Directory.systemTemp.createTemp('dearly_test');
+    Hive.init(dir.path);
+    store = await Store.open();
+    media = await Media.open();
+    cloud = Cloud(store, media);
+    account = Account(store, cloud, media);
+    store.onboarded = true;
+    await account.startDemo();
+  });
+
+  test('demo space is seeded with a couple', () {
+    expect(store.signedIn, isTrue);
+    expect(store.isDemo, isTrue);
+    expect(store.myName, 'Adam');
+    expect(store.partnerName, 'Maya');
+    expect(store.daysTogether, 1204);
+    expect(store.facts(aboutPartner: true), isNotEmpty);
+    expect(store.upcomingDays(), isNotEmpty);
+    expect(store.moments(), isNotEmpty);
+    expect(store.alerts(), isNotEmpty);
+  });
+
+  test('yearly dates roll forward and repeats advance', () {
+    final from = DateTime(2026, 3, 10);
+    expect(nextYearly(DateTime(2020, 3, 10), from), DateTime(2026, 3, 10));
+    expect(nextYearly(DateTime(2020, 3, 9), from), DateTime(2027, 3, 9));
+    expect(nextYearly(DateTime(2020, 2, 29), DateTime(2027, 1, 1)).month, 2);
+    final next = nextRepeat(DateTime(2026, 1, 1, 9), 'weekly', DateTime(2026, 1, 20, 10));
+    expect(next.isAfter(DateTime(2026, 1, 20, 10)), isTrue);
+    expect(next.weekday, DateTime(2026, 1, 1).weekday);
+  });
+
+  test('items marked only me stay private and edits mark them for sync', () {
+    final item = store.add(Kind.fact, {'category': 'gifts', 'text': 'Film camera'}, onlyMe: true);
+    expect(item.isPrivate, isTrue);
+    expect(item.dirty, isTrue);
+    store.markClean({item.id: item.updatedAt});
+    expect(store.find(item.id)!.dirty, isFalse);
+    store.update(item, {'text': 'Film camera, the green one'});
+    expect(store.find(item.id)!.dirty, isTrue);
+    store.remove(item);
+    expect(store.find(item.id), isNull);
+  });
+
+  test('passcode locks and unlocks', () {
+    store.setPasscode('2580');
+    expect(store.hasPasscode, isTrue);
+    expect(store.checkPasscode('0000'), isFalse);
+    expect(store.checkPasscode('2580'), isTrue);
+    store.setPasscode(null);
+    expect(store.hasPasscode, isFalse);
+  });
+
+  test('games start with alternating first player', () {
+    TicTacScreen.start(store);
+    final first = store.activeGame('tictac')!;
+    expect(first.ints('board'), List.filled(9, 0));
+    expect(first.s('status'), 'playing');
+    FourScreen.start(store);
+    expect(store.activeGame('four')!.ints('board').length, FourScreen.cols * FourScreen.rows);
+    expect(store.waitingGames(), 0);
+  });
+
+  testWidgets('phone layout shows every tab', (tester) async {
+    size(tester, 400, 860);
+    final nav = Nav();
+    await tester.pumpWidget(harness(nav));
+    await settle(tester);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Maya'), findsWidgets);
+
+    for (final entry in {
+      Nav.partner: 'Favourite dishes',
+      Nav.moments: 'Timeline',
+      Nav.play: 'Tic-tac-hearts',
+      Nav.days: 'Special days',
+    }.entries) {
+      nav.go(entry.key);
+      await settle(tester);
+      expect(find.text(entry.value), findsWidgets, reason: 'tab ${entry.key}');
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('wide layout uses the side rail and opens settings', (tester) async {
+    size(tester, 1320, 900);
+    final nav = Nav();
+    await tester.pumpWidget(harness(nav));
+    await settle(tester);
+    expect(find.text('Settings'), findsOneWidget);
+    await tester.tap(find.text('Settings'));
+    await settle(tester);
+    expect(find.text('Together since'), findsOneWidget);
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Appearance'), 200, scrollable: list);
+    expect(find.text('Appearance'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Leave the demo'), 200, scrollable: list);
+    expect(find.text('Leave the demo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a game of tic-tac-hearts can be won', (tester) async {
+    size(tester, 400, 860);
+    final nav = Nav()..tab = Nav.play;
+    await tester.pumpWidget(harness(nav));
+    await settle(tester);
+    await tester.tap(find.text('Tic-tac-hearts'));
+    await settle(tester);
+    TicTacScreen.start(store);
+    await settle(tester);
+    final cells = find.descendant(of: find.byType(GridView), matching: find.byType(Glass));
+    expect(cells, findsNWidgets(9));
+    for (final i in [0, 3, 1, 4, 2]) {
+      await tester.tap(cells.at(i));
+      await settle(tester);
+    }
+    final game = store.activeGame('tictac')!;
+    expect(game.s('status'), 'done');
+    expect(game.ints('line'), [0, 1, 2]);
+    expect(find.text('Play again'), findsOneWidget);
+  });
+
+  testWidgets('features switched off by an admin leave the app', (tester) async {
+    size(tester, 400, 860);
+    cloud.features = {'games': false, 'map': false, 'vault': false};
+    addTearDown(() => cloud.features = const {});
+    final nav = Nav()..tab = Nav.play;
+    await tester.pumpWidget(harness(nav));
+    await settle(tester);
+    expect(find.text('Play'), findsNothing);
+    expect(find.text('Tic-tac-hearts'), findsNothing);
+    nav.go(Nav.moments);
+    await settle(tester);
+    expect(find.text('Timeline'), findsOneWidget);
+    expect(find.text('Places'), findsNothing);
+    expect(find.text('Private vault'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('maintenance mode shows the paused screen', (tester) async {
+    size(tester, 400, 860);
+    cloud.maintenance = 'Back in ten minutes.';
+    addTearDown(() => cloud.maintenance = '');
+    await tester.pumpWidget(harness(Nav()));
+    await settle(tester);
+    expect(find.text('Back soon'), findsOneWidget);
+    expect(find.text('Back in ten minutes.'), findsOneWidget);
+    expect(find.text('Check again'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

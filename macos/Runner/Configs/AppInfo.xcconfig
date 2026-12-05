@@ -1,0 +1,5 @@
+PRODUCT_NAME = Dearly
+
+PRODUCT_BUNDLE_IDENTIFIER = app.dearly.dearly
+
+PRODUCT_COPYRIGHT = Copyright © 2026 app.dearly. All rights reserved.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_brand">Dearly</string>
+    <string name="widget_fallback">Open Dearly to get started</string>
+    <string name="widget_together_label">Together</string>
+    <string name="widget_together_description">Your days together, with both your names.</string>
+    <string name="widget_next_day_label">Next day</string>
+    <string name="widget_next_day_description">Your next special day and how long until it.</string>
+    <string name="widget_next_day_caption">Next up</string>
+    <string name="widget_next_day_empty">Add a special day in Dearly to see it here</string>
+    <string name="widget_note_label">Love note</string>
+    <string name="widget_note_description">Your pinned note, who it is from and how your partner feels.</string>
+    <string name="widget_note_caption">Love note</string>
+    <string name="widget_note_empty">Pin a note in Dearly to see it here</string>
+</resources>
