@@ -20,6 +20,8 @@ env:
   MAP_TILES: ${{ vars.MAP_TILES }}
   MAP_TILES_DARK: ${{ vars.MAP_TILES_DARK }}
   MAP_CREDIT: ${{ vars.MAP_CREDIT }}
+  GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+  GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
 
 jobs:
   check:
@@ -125,6 +127,19 @@ jobs:
             exit 1
           fi
       - uses: ./.github/actions/setup
+      - name: Add the Google sign-in link
+        if: env.GOOGLE_IOS_CLIENT_ID != ''
+        run: |
+          id="${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
+          plist=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" "$plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLName string google" "$plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" "$plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string com.googleusercontent.apps.${id}" "$plist"
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string $GOOGLE_IOS_CLIENT_ID" "$plist"
+          if [ -n "$GOOGLE_WEB_CLIENT_ID" ]; then
+            /usr/libexec/PlistBuddy -c "Add :GIDServerClientID string $GOOGLE_WEB_CLIENT_ID" "$plist"
+          fi
       - run: flutter build ios --release --no-codesign --dart-define-from-file=config/env.json
       - name: Package an unsigned ipa
         run: |

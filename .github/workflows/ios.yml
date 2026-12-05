@@ -1,0 +1,230 @@
+name: iOS app
+
+on:
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Send the signed build to TestFlight
+        type: boolean
+        default: false
+      build_number:
+        description: Build number (leave empty to use the run number)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-app
+  cancel-in-progress: false
+
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+  SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+  MAP_TILES: ${{ vars.MAP_TILES }}
+  MAP_TILES_DARK: ${{ vars.MAP_TILES_DARK }}
+  MAP_CREDIT: ${{ vars.MAP_CREDIT }}
+  GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+  GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+  ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+  ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+  TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+jobs:
+  ios:
+    name: Build the iOS app (Xcode 27, iOS 27 SDK)
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require the iOS 27 SDK or later
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK $sdk"
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            echo "::error::iOS SDK $sdk is older than 27"
+            exit 1
+          fi
+
+      - uses: ./.github/actions/setup
+
+      - name: Work out the version
+        id: version
+        env:
+          REQUESTED: ${{ inputs.build_number }}
+        run: |
+          name=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
+          number="${REQUESTED:-$GITHUB_RUN_NUMBER}"
+          if ! [[ "$number" =~ ^[0-9]+$ ]]; then
+            echo "::error::Build number must be a whole number, got $number"
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "Version $name ($number)"
+
+      - name: Check for signing secrets
+        id: signing
+        env:
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY" ] && [ -n "$TEAM_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Add the Google sign-in link
+        if: env.GOOGLE_IOS_CLIENT_ID != ''
+        run: |
+          id="${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
+          scheme="com.googleusercontent.apps.${id}"
+          plist=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" "$plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLName string google" "$plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" "$plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string $scheme" "$plist"
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string $GOOGLE_IOS_CLIENT_ID" "$plist"
+          if [ -n "$GOOGLE_WEB_CLIENT_ID" ]; then
+            /usr/libexec/PlistBuddy -c "Add :GIDServerClientID string $GOOGLE_WEB_CLIENT_ID" "$plist"
+          fi
+
+      - name: Prepare the Xcode project
+        run: |
+          flutter build ios --release --config-only --no-codesign \
+            --build-name "${{ steps.version.outputs.name }}" \
+            --build-number "${{ steps.version.outputs.number }}" \
+            --dart-define-from-file=config/env.json
+
+      - name: Write the App Store Connect key
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY" > "$key"
+          chmod 600 "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+            <key>uploadSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+          sed 's|<string>export</string>|<string>upload</string>|' "$RUNNER_TEMP/export.plist" > "$RUNNER_TEMP/upload.plist"
+
+      - name: Archive and sign
+        if: steps.signing.outputs.ready == 'true'
+        run: |
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Dearly.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic
+
+      - name: Export the ipa
+        if: steps.signing.outputs.ready == 'true'
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Dearly.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          mkdir -p out
+          cp "$RUNNER_TEMP"/export/*.ipa "out/Dearly-${{ steps.version.outputs.name }}-${{ steps.version.outputs.number }}.ipa"
+
+      - name: Send to TestFlight
+        if: steps.signing.outputs.ready == 'true' && inputs.testflight
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Dearly.xcarchive" \
+            -exportPath "$RUNNER_TEMP/upload" \
+            -exportOptionsPlist "$RUNNER_TEMP/upload.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Build without signing
+        if: steps.signing.outputs.ready != 'true'
+        run: |
+          flutter build ios --release --no-codesign \
+            --build-name "${{ steps.version.outputs.name }}" \
+            --build-number "${{ steps.version.outputs.number }}" \
+            --dart-define-from-file=config/env.json
+          mkdir -p Payload out
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr "out/Dearly-${{ steps.version.outputs.name }}-${{ steps.version.outputs.number }}-unsigned.ipa" Payload
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dearly-ios-${{ steps.version.outputs.name }}-${{ steps.version.outputs.number }}
+          path: out/*.ipa
+          if-no-files-found: error
+
+      - name: Summary
+        if: always()
+        env:
+          READY: ${{ steps.signing.outputs.ready }}
+          UPLOAD: ${{ inputs.testflight }}
+          NAME: ${{ steps.version.outputs.name }}
+          NUMBER: ${{ steps.version.outputs.number }}
+        run: |
+          {
+            echo "## Dearly for iOS $NAME ($NUMBER)"
+            echo
+            echo "Built with $(xcodebuild -version | head -n 1) and the iOS $(xcrun --sdk iphoneos --show-sdk-version) SDK."
+            echo
+            if [ "$READY" = "true" ]; then
+              echo "Signed for the App Store. The ipa is in the artifacts below."
+              if [ "$UPLOAD" = "true" ]; then
+                echo
+                echo "Sent to App Store Connect. It shows in TestFlight after Apple finishes processing, usually within 30 minutes."
+              fi
+            else
+              echo "Not signed: the signing secrets are missing, so this ipa can be checked but not installed or uploaded."
+              echo
+              echo "Add these repository secrets to sign and send builds to TestFlight:"
+              echo
+              echo "| Secret | Where to find it |"
+              echo "| --- | --- |"
+              echo "| APP_STORE_CONNECT_KEY_ID | App Store Connect, Users and Access, Integrations, Team Keys |"
+              echo "| APP_STORE_CONNECT_ISSUER_ID | The same page, above the list of keys |"
+              echo "| APP_STORE_CONNECT_KEY | The whole text of the downloaded AuthKey file |"
+              echo "| APPLE_TEAM_ID | developer.apple.com, Account, Membership details |"
+              echo
+              echo "See docs/PLATFORMS.md for the full steps."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

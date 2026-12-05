@@ -25,5 +25,7 @@ runs:
           --arg tiles "$MAP_TILES" \
           --arg dark "$MAP_TILES_DARK" \
           --arg credit "$MAP_CREDIT" \
-          '{SUPABASE_URL: $url, SUPABASE_KEY: $key, SUPPORT_URL: $support, MAP_TILES: $tiles, MAP_TILES_DARK: $dark, MAP_CREDIT: $credit}' \
+          --arg google_ios "$GOOGLE_IOS_CLIENT_ID" \
+          --arg google_web "$GOOGLE_WEB_CLIENT_ID" \
+          '{SUPABASE_URL: $url, SUPABASE_KEY: $key, SUPPORT_URL: $support, MAP_TILES: $tiles, MAP_TILES_DARK: $dark, MAP_CREDIT: $credit, GOOGLE_IOS_CLIENT_ID: $google_ios, GOOGLE_WEB_CLIENT_ID: $google_web}' \
           > config/env.json
