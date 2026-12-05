@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FEF5F7">
+  <title>Help centre · Dearly</title>
+  <meta name="description" content="Answers to common questions about Dearly, and a simple way to message the Dearly team.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/dearly.css">
+  <link rel="stylesheet" href="support.css">
+  <script src="../assets/config.js"></script>
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+  <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="app">
+    <a class="skip" href="#main" data-skip>Skip to content</a>
+    <header class="top">
+      <nav class="nav glass-strong" aria-label="Help centre">
+        <a class="brand" href="../" aria-label="Dearly home"><span class="brand-mark" aria-hidden="true"></span><span>Dearly</span></a>
+        <span class="nav-tag">Support</span>
+        <ul class="nav-links">
+          <li><a href="#/" data-nav="help">Help</a></li>
+          <li><a href="#/requests" data-nav="requests">My requests<span class="nav-count" data-count aria-hidden="true" hidden></span><span class="sr-only" data-count-label></span></a></li>
+        </ul>
+        <div class="nav-actions">
+          <span class="demo-pill" data-demo hidden><i aria-hidden="true"></i>Demo<span class="sr-only">. Sample data only, nothing is sent.</span></span>
+          <button class="btn btn-ghost btn-icon btn-sm theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
+            <svg class="ic ic-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="ic ic-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+          <a class="btn btn-primary btn-sm nav-cta" href="../app/"><span class="cta-long">Open web app</span><span class="cta-short">Open app</span></a>
+        </div>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="boot" role="status" aria-label="Loading the help centre">
+        <div class="loader" aria-hidden="true"><i></i><i></i></div>
+      </div>
+    </main>
+    <footer class="foot">
+      <div class="wide foot-in">
+        <div class="foot-brand">
+          <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Dearly</a>
+          <p>Everything about the one you love.</p>
+        </div>
+        <ul class="foot-links">
+          <li><a href="../">Home</a></li>
+          <li><a href="#/">Help</a></li>
+          <li><a href="#/requests">My requests</a></li>
+          <li><a href="../app/">Open web app</a></li>
+        </ul>
+        <p class="foot-copy">&copy; <span data-year>2026</span> Dearly. One private space for two.</p>
+      </div>
+    </footer>
+  </div>
+  <noscript><p class="noscript">The Dearly help centre needs JavaScript. Turn it on in your browser, then reload this page.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

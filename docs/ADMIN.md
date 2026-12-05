@@ -22,7 +22,7 @@ To go live:
 2. Put the project URL and the `anon` key in `site/assets/config.js`.
 3. Open `/manage/` and sign in with the same email and password you use in the app. Accounts that are not admins are told so and signed out.
 
-The database rules do the real protecting: only admins can read the admin data, whatever page is used. If you want an extra lock, most hosts can put a password or an IP allow list in front of `/manage/`.
+The database rules do the real protecting: only admins can read the admin data, whatever page is used. If you want an extra lock, most hosts can put a password or an IP allow list in front of the page itself, `/manage/` and `/manage/index.html`. Leave `/manage/js/` open: the support portal shares those scripts, and they hold no data or keys.
 
 ## What admins can and cannot see
 
@@ -51,7 +51,7 @@ Questions and answers shown in the app and on the support portal. Write the titl
 The daily questions, date ideas, talk cards and In sync pairs the app uses. Add, edit, switch off, delete, or paste many at once (one per line). Only active entries are used. The app loads content when it starts.
 
 **Announcements**
-Short messages shown at the top of Home in the app. Pick a level (info, success, warning) and who sees it (everyone, paired or solo), and switch it off without deleting it. A preview shows how it looks. People can dismiss an announcement on their device.
+Short messages shown at the top of Home in the app, and to signed-in visitors of the support portal. Pick a level (info, success, warning) and who sees it (everyone, paired or solo), and switch it off without deleting it. A preview shows how it looks. People can dismiss an announcement on their device.
 
 **Activity log**
 Every admin action: who did what, to whom and when. Filter by action, admin, date and search, and export as CSV.
@@ -60,9 +60,9 @@ Every admin action: who did what, to whom and when. Filter by action, admin, dat
 
 | Setting | What happens in the app |
 | --- | --- |
-| Maintenance mode | Signed-in people see a "Back soon" screen with your message instead of the app, and sync pauses. Everything stays saved on their devices. |
+| Maintenance mode | Signed-in people see a "Back soon" screen with your message instead of the app, and sync pauses. Everything stays saved on their devices. The support portal shows the message as a notice. |
 | Minimum app version | People on an older version see a "Time to update" screen until they update. |
-| Support details | The support email and hours people see when they look for help. |
+| Support details | The support email and reply hours, shown on the app's Help screen and the support portal's contact page. |
 | Feature switches | Games for two, places map, vault, long distance, doodles and time capsules can each be switched off for everyone. The part disappears from the app; nothing is deleted. Locked vault moments stay locked and hidden while the vault is off. |
 | Admins | The list of admins, with a way to remove one. The database always keeps at least one admin. |
 
