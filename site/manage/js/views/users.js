@@ -80,7 +80,7 @@ export function mount(host, ctx) {
   paint(host, html`
     ${pageHead({
       title: 'Users',
-      sub: 'Everyone with a Dearly account. Open a row for devices, partner and counts.',
+      sub: 'Everyone with a Ourly account. Open a row for devices, partner and counts.',
       actions: html`<button type="button" class="btn btn-ghost btn-sm" data-export>${icon('download', 15)}Export CSV</button>`,
     })}
     <div data-slot="filters"></div>
@@ -362,7 +362,7 @@ export function mount(host, ctx) {
         title: kind === 'promote' ? `Make ${who} an admin?` : `Remove admin access from ${who}?`,
         body: kind === 'promote'
           ? 'Admins can manage every account, reply to support and change app settings.'
-          : 'They keep their Dearly account and lose access to this dashboard.',
+          : 'They keep their Ourly account and lose access to this dashboard.',
         confirmLabel: kind === 'promote' ? 'Make admin' : 'Remove admin',
         tone: kind === 'promote' ? 'primary' : 'danger',
         action: () => api.setUserRole(profile.id, next),

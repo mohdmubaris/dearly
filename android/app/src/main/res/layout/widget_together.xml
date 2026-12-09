@@ -34,25 +34,22 @@
 
             <TextView
                 android:id="@+id/names"
+                style="@style/WidgetText"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
                 android:maxLines="1"
-                android:shadowColor="#33000000"
-                android:shadowDy="1"
-                android:shadowRadius="3"
                 android:text="@string/widget_brand"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textColor="#E6FFFFFF"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:layout_marginStart="8dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_stat_dearly" />
+                android:src="@drawable/ic_widget_heart" />
         </LinearLayout>
 
         <TextView
@@ -60,29 +57,24 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:autoSizeMaxTextSize="64sp"
-            android:autoSizeMinTextSize="18sp"
+            android:autoSizeMaxTextSize="72sp"
+            android:autoSizeMinTextSize="20sp"
             android:autoSizeTextType="uniform"
             android:fontFamily="serif"
             android:gravity="bottom|start"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:shadowColor="#33000000"
-            android:shadowDy="1"
-            android:shadowRadius="3"
             android:textColor="#FFFFFF"
-            android:textSize="34sp"
+            android:textSize="40sp"
+            android:textStyle="bold"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/days_label"
+            style="@style/WidgetText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
             android:maxLines="1"
-            android:shadowColor="#33000000"
-            android:shadowDy="1"
-            android:shadowRadius="3"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
             android:textStyle="bold"
@@ -90,29 +82,48 @@
 
         <TextView
             android:id="@+id/since"
+            style="@style/WidgetText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:ellipsize="end"
             android:maxLines="1"
-            android:shadowColor="#33000000"
-            android:shadowDy="1"
-            android:shadowRadius="3"
-            android:textColor="#E6FFFFFF"
+            android:textColor="#D9FFFFFF"
             android:textSize="11sp"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/progress"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="9dp"
+            android:indeterminate="false"
+            android:max="100"
+            android:maxHeight="4dp"
+            android:minHeight="4dp"
+            android:progress="0"
+            android:progressDrawable="@drawable/widget_progress"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/goal"
+            style="@style/WidgetText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:maxLines="1"
+            android:textColor="#CCFFFFFF"
+            android:textSize="10sp"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/empty"
+            style="@style/WidgetText.Empty"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:ellipsize="end"
             android:gravity="bottom|start"
             android:maxLines="3"
-            android:shadowColor="#33000000"
-            android:shadowDy="1"
-            android:shadowRadius="3"
             android:text="@string/widget_fallback"
             android:textColor="#FFFFFF"
             android:textSize="15sp"

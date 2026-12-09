@@ -96,23 +96,23 @@ function failScreen(message) {
 }
 
 function gateScreen() {
-  document.title = 'Sign in · Dearly manage';
+  document.title = 'Sign in · Ourly manage';
   paint(app, html`
     <main class="gate">
       <section class="gate-card glass-strong">
         <div class="gate-brand">
-          <a class="brand" href="../"><span class="brand-mark"></span><span>Dearly</span></a>
+          <a class="brand" href="../"><span class="brand-mark"></span><span>Ourly</span></a>
           <span class="side-tag">Manage</span>
           <span class="spacer"></span>
           ${themeButton('btn btn-ghost btn-icon btn-sm gate-theme')}
         </div>
         ${api.demo ? html`
-          <h1 class="gate-title display">Manage Dearly</h1>
+          <h1 class="gate-title display">Manage Ourly</h1>
           <p class="gate-text">This dashboard is not connected to a backend yet, so there is no account to sign in with. You can look around with made-up data instead.</p>
           <button type="button" class="btn btn-primary" data-enter>Explore with demo data</button>
           <p class="gate-note">${icon('shield', 15)}<span>Demo people are invented and nothing you change is saved.</span></p>` : html`
           <h1 class="gate-title display">Sign in to manage</h1>
-          <p class="gate-text">For Dearly admins. Use the same email and password as in the app.</p>
+          <p class="gate-text">For Ourly admins. Use the same email and password as in the app.</p>
           <form class="gate-form" novalidate>
             <label class="field">
               <span class="label">Email</span>
@@ -173,14 +173,14 @@ function shell() {
       <a class="skip-link" href="#view">Skip to content</a>
       <header class="topbar glass-strong">
         <button type="button" class="btn btn-ghost btn-icon btn-sm" data-menu aria-label="Open the menu" aria-expanded="false" aria-controls="sidebar">${icon('menu', 18)}</button>
-        <a class="brand" href="${link('/overview')}" aria-label="Dearly manage, overview"><span class="brand-mark"></span></a>
+        <a class="brand" href="${link('/overview')}" aria-label="Ourly manage, overview"><span class="brand-mark"></span></a>
         <strong class="topbar-title" data-title></strong>
         ${api.demo ? html`<span class="badge mute demo-badge">Demo data</span>` : ''}
       </header>
       <div class="scrim" data-scrim hidden></div>
-      <aside class="sidebar glass-strong" id="sidebar" aria-label="Dearly manage">
+      <aside class="sidebar glass-strong" id="sidebar" aria-label="Ourly manage">
         <div class="side-top">
-          <a class="brand" href="${link('/overview')}"><span class="brand-mark"></span><span>Dearly</span></a>
+          <a class="brand" href="${link('/overview')}"><span class="brand-mark"></span><span>Ourly</span></a>
           <span class="side-tag">Manage</span>
           <button type="button" class="btn btn-ghost btn-icon btn-sm side-close" data-menu-close aria-label="Close the menu">${icon('x', 16)}</button>
         </div>
@@ -279,7 +279,7 @@ function shell() {
     host.className = 'view';
     view.replaceChildren(host);
     window.scrollTo(0, 0);
-    document.title = `${section.label} · Dearly manage`;
+    document.title = `${section.label} · Ourly manage`;
     title.textContent = section.label;
     sidebar.querySelectorAll('.side-link').forEach((node) => {
       if (node.dataset.path === section.path) node.setAttribute('aria-current', 'page');

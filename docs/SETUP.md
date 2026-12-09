@@ -1,6 +1,6 @@
 # Setup and sync
 
-Dearly works with no backend at all. Everything is saved on the device and the app offers a demo couple to explore. Sync between two people's devices uses [Supabase](https://supabase.com) (database, sign-in, photo storage and live updates).
+Ourly works with no backend at all. Everything is saved on the device and the app offers a demo couple to explore. Sync between two people's devices uses [Supabase](https://supabase.com) (database, sign-in, photo storage and live updates).
 
 ## 1. Create the Supabase project
 
@@ -12,9 +12,44 @@ Dearly works with no backend at all. Everything is saved on the device and the a
 
 1. **Authentication > Providers > Email**: keep email sign-in on and "Confirm email" on.
 2. **Authentication > Email Templates**: the app asks for a 6-digit code rather than a link. Add the code to two templates:
-   - **Confirm signup**: include `{{ .Token }}`, for example "Your Dearly code is {{ .Token }}".
+   - **Confirm signup**: include `{{ .Token }}`, for example "Your Ourly code is {{ .Token }}".
    - **Reset password**: include `{{ .Token }}` the same way.
 3. For real users, set up your own SMTP sender under **Authentication > SMTP Settings**. The built-in sender is only meant for testing and sends very few emails per hour.
+
+## 2a. Sign in with Apple and Google
+
+With sync on, the sign-in screen shows **Continue with Apple** and **Continue with Google** under the email form on iPhone, iPad, Android, Mac and the web. Windows keeps email only. Until a provider is set up below, tapping its button says "This way of signing in is not turned on yet".
+
+- To hide the buttons, set `SOCIAL_SIGN_IN` to `none`. Set it to `apple` or `google` to show only one.
+- If you offer Google on iPhone, Apple's App Store rules require Sign in with Apple as well, so keep both there.
+
+First, in Supabase **Authentication > URL Configuration > Redirect URLs**, add `dearly://login-callback` and your web app address, for example `https://your-site/app/`.
+
+**Apple**
+
+1. At developer.apple.com, Certificates, Identifiers and Profiles, Identifiers: open `app.dearly.dearly` and tick **Sign in with Apple**. The iOS workflow's automatic signing does this for you. The iPhone app signs in natively with it.
+2. Android, Mac and the web use Apple's web sign-in. For those, create a **Services ID** (for example `app.dearly.signin`) with Sign in with Apple on. Use `https://<project>.supabase.co/auth/v1/callback` as its return URL, then create a **Sign in with Apple key** (`.p8`).
+3. In Supabase **Authentication > Providers > Apple**, turn it on.
+   - **Client IDs**: `app.dearly.dearly,app.dearly.signin`.
+   - Fill in the Team ID, key ID and key for the web sign-in. Apple's web secret expires every six months; Supabase explains how to renew it.
+
+**Google**
+
+1. In the Google Cloud console, APIs and services, set up the OAuth consent screen. Then create three OAuth client IDs under Credentials:
+   - **Web application**, with `https://<project>.supabase.co/auth/v1/callback` as an authorised redirect URI. Its ID is `GOOGLE_WEB_CLIENT_ID`.
+   - **iOS**, with bundle ID `app.dearly.dearly`. Its ID is `GOOGLE_IOS_CLIENT_ID`.
+   - **Android**, with package `app.dearly.dearly` and the SHA-1 of your signing key. Add a second one for the Play App Signing key from Play Console.
+2. In Supabase **Authentication > Providers > Google**, turn it on.
+   - Paste the web client ID and secret.
+   - Add all the client IDs, separated by commas, as the authorised client IDs.
+   - If iPhone sign-in fails with a nonce error, turn on **Skip nonce checks**.
+3. Put `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_IOS_CLIENT_ID` in `config/env.json`, and add them as repository variables for CI.
+   - CI adds the reversed iOS client ID to the iPhone app as its sign-in link.
+   - When you build on a Mac yourself, add that link in Xcode: Runner, Info, URL Types.
+
+Without the two client IDs in the app, Google sign-in still works through the browser on every platform. With them, iPhone and Android use the native Google account picker.
+
+Apple asks apps that offer Sign in with Apple to revoke the Apple token when someone deletes their account. Deleting an account in Ourly removes it from Supabase but does not revoke the Apple token yet; that needs a small server function holding your Apple key. Add it before you submit to the App Store.
 
 ## 3. Make yourself an admin
 
@@ -38,6 +73,9 @@ Copy `config/env.example.json` to `config/env.json` (this file is ignored by git
 | `MAP_TILES` | Optional. Map tile address with `{z}`, `{x}` and `{y}` |
 | `MAP_TILES_DARK` | Optional. A dark map style. Without it the light map is darkened in dark mode |
 | `MAP_CREDIT` | Optional. The credit line your map provider requires |
+| `SOCIAL_SIGN_IN` | Optional. `apple,google` (the default), `apple`, `google` or `none` |
+| `GOOGLE_IOS_CLIENT_ID` | Optional. iOS OAuth client ID, for the native Google picker on iPhone and iPad |
+| `GOOGLE_WEB_CLIENT_ID` | Optional. Web OAuth client ID, for the native Google picker on Android |
 
 Empty values fall back to the defaults. Run or build with `--dart-define-from-file=config/env.json`.
 

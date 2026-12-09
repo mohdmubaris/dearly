@@ -12,15 +12,22 @@ class TogetherWidgetReceiver : DearlyProvider() {
         val days = WidgetData.text(prefs, "days")
         val label = WidgetData.text(prefs, "days_label")
         val since = WidgetData.text(prefs, "since")
+        val goal = WidgetData.text(prefs, "days_goal")
+        val progress = WidgetData.text(prefs, "days_progress")
         val empty = days.isEmpty()
+        val (_, height) = WidgetUi.size(manager, widgetId, 110, 110)
 
         val views = RemoteViews(context.packageName, R.layout.widget_together)
-        views.setInt(R.id.bg_base, "setColorFilter", WidgetData.accent(prefs))
-        views.setInt(R.id.bg_blend, "setColorFilter", WidgetData.accent2(prefs))
         views.setTextViewText(R.id.names, names.ifEmpty { context.getString(R.string.widget_brand) })
         WidgetUi.line(views, R.id.days, days)
         WidgetUi.line(views, R.id.days_label, if (empty) "" else label)
-        WidgetUi.line(views, R.id.since, if (empty) "" else since)
+        WidgetUi.line(views, R.id.since, if (empty || height < 120) "" else since)
+        WidgetUi.line(views, R.id.goal, if (empty) "" else goal)
+        val showProgress = !empty && progress.isNotEmpty()
+        WidgetUi.show(views, R.id.progress, showProgress)
+        if (showProgress) {
+            views.setProgressBar(R.id.progress, 100, progress.toIntOrNull()?.coerceIn(0, 100) ?: 0, false)
+        }
         WidgetUi.line(
             views,
             R.id.empty,

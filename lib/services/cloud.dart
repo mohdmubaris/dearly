@@ -10,8 +10,10 @@ import '../core/config.dart';
 import '../core/content.dart';
 import '../core/dates.dart';
 import '../core/models.dart';
+import '../core/usage.dart';
 import '../data/store.dart';
 import 'media.dart';
+import 'social.dart';
 
 enum SyncState { off, signedOut, idle, syncing, error }
 
@@ -154,6 +156,9 @@ class Cloud extends ChangeNotifier {
   }
 
   static String friendly(Object e) {
+    if (e is AuthException && e.message.contains('provider is not enabled')) {
+      return 'This way of signing in is not turned on yet. Use your email for now.';
+    }
     if (e is AuthException) return e.message;
     if (e is PostgrestException) return e.message;
     final text = e.toString();
@@ -212,13 +217,18 @@ class Cloud extends ChangeNotifier {
     if (u == null || _activeUid == u.id) return;
     _activeUid = u.id;
     if (store.me != u.id) await store.useAccount(u.id);
-    final name = (u.userMetadata?['name'] as String? ?? '').trim();
+    final meta = u.userMetadata ?? const <String, dynamic>{};
+    var name = '${meta['name'] ?? meta['full_name'] ?? ''}'.trim();
+    final given = Social.pendingName;
+    Social.pendingName = '';
+    if (name.isEmpty && given.isNotEmpty) {
+      name = given;
+      unawaited(_db.auth.updateUser(UserAttributes(data: {'name': given})).then<void>((_) {}, onError: (_) {}));
+    }
     if (store.myName.isEmpty && name.isNotEmpty) store.update(store.profile, {'name': name});
     media
       ..uploader = ((path, bytes) async {
-        await _db.storage
-            .from('media')
-            .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+        await _db.storage.from('media').uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
       })
       ..downloader = ((path) => _db.storage.from('media').download(path))
       ..remover = ((path) async {
@@ -322,10 +332,7 @@ class Cloud extends ChangeNotifier {
     }
     final profile = await _db.from('profiles').select('status').eq('id', uid).maybeSingle();
     suspended = profile?['status'] == 'suspended';
-    await _db
-        .from('profiles')
-        .update({'last_seen': now, if (store.myName.isNotEmpty) 'display_name': store.myName})
-        .eq('id', uid);
+    await _db.from('profiles').update({'last_seen': now, if (store.myName.isNotEmpty) 'display_name': store.myName}).eq('id', uid);
     await _db.from('devices').upsert({
       'user_id': uid,
       'id': deviceId,
@@ -346,10 +353,7 @@ class Cloud extends ChangeNotifier {
     if (info is! Map) throw Exception('No space found');
     final id = info['id'] as String;
     joinCode = info['join_code'] as String?;
-    members = [
-      for (final m in (info['members'] as List? ?? const []).whereType<Map>())
-        Member(m['user_id'] as String, m['display_name'] as String? ?? ''),
-    ];
+    members = [for (final m in (info['members'] as List? ?? const []).whereType<Map>()) Member(m['user_id'] as String, m['display_name'] as String? ?? '')];
     final uid = user!.id;
     String? other;
     for (final m in members) {
@@ -375,13 +379,7 @@ class Cloud extends ChangeNotifier {
     void pull(PostgresChangePayload _) => _soon(const Duration(milliseconds: 300));
     _channel = _db.channel('dearly-$couple')
       ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'items', filter: filter, callback: pull)
-      ..onPostgresChanges(
-        event: PostgresChangeEvent.all,
-        schema: 'public',
-        table: 'couple_members',
-        filter: filter,
-        callback: pull,
-      )
+      ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'couple_members', filter: filter, callback: pull)
       ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'announcements', callback: pull)
       ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public', table: 'app_config', callback: pull)
       ..subscribe();
@@ -426,23 +424,12 @@ class Cloud extends ChangeNotifier {
 
   Future<void> _refreshExtras() async {
     try {
-      final rows = await _db
-          .from('announcements')
-          .select()
-          .eq('active', true)
-          .order('created_at', ascending: false)
-          .limit(5);
+      final rows = await _db.from('announcements').select().eq('active', true).order('created_at', ascending: false).limit(5);
       final dismissed = (store.device('dismissed') as List? ?? const []).cast<String>();
       announcements = [
         for (final r in rows)
-          if (!dismissed.contains(r['id']) &&
-              (r['audience'] == 'all' || (r['audience'] == 'paired') == paired))
-            Announcement(
-              r['id'] as String,
-              r['title'] as String? ?? '',
-              r['body'] as String? ?? '',
-              r['level'] as String? ?? 'info',
-            ),
+          if (!dismissed.contains(r['id']) && (r['audience'] == 'all' || (r['audience'] == 'paired') == paired))
+            Announcement(r['id'] as String, r['title'] as String? ?? '', r['body'] as String? ?? '', r['level'] as String? ?? 'info'),
       ];
       if (!_contentLoaded) {
         await _loadContent();
@@ -516,10 +503,7 @@ class Cloud extends ChangeNotifier {
     if (pairs.isNotEmpty) Live.pairs = pairs.length >= 8 ? pairs : [...syncPairs, ...pairs];
     final help = await _db.from('help_articles').select().eq('published', true).order('sort_order', ascending: true);
     if (help.isNotEmpty) {
-      Live.faq = [
-        for (final r in help)
-          Faq(r['id'] as String, r['title'] as String? ?? '', r['body'] as String? ?? '', r['category'] as String? ?? ''),
-      ];
+      Live.faq = [for (final r in help) Faq(r['id'] as String, r['title'] as String? ?? '', r['body'] as String? ?? '', r['category'] as String? ?? '')];
     }
   }
 
@@ -562,6 +546,7 @@ class Cloud extends ChangeNotifier {
     try {
       await _db.from('devices').delete().eq('user_id', user!.id).eq('id', deviceId);
     } catch (_) {}
+    await Social.signOut();
     try {
       await _db.auth.signOut();
     } catch (_) {
@@ -615,24 +600,14 @@ class Cloud extends ChangeNotifier {
   }
 
   Future<List<Ticket>> tickets() async {
-    final rows = await _db
-        .from('support_tickets')
-        .select()
-        .eq('user_id', user!.id)
-        .order('updated_at', ascending: false);
+    final rows = await _db.from('support_tickets').select().eq('user_id', user!.id).order('updated_at', ascending: false);
     return rows.map(Ticket.fromRow).toList();
   }
 
   Future<Ticket> createTicket({required String subject, required String category, required String body}) async {
     final row = await _db
         .from('support_tickets')
-        .insert({
-          'subject': subject.trim(),
-          'category': category,
-          'email': email,
-          'device': '$deviceName · ${AppConfig.version}',
-          'source': 'app',
-        })
+        .insert({'subject': subject.trim(), 'category': category, 'email': email, 'device': '$deviceName · ${AppConfig.version}', 'source': 'app'})
         .select()
         .single();
     await _db.from('support_messages').insert({'ticket_id': row['id'], 'body': body.trim()});
@@ -640,11 +615,7 @@ class Cloud extends ChangeNotifier {
   }
 
   Future<List<TicketMessage>> messages(String ticketId) async {
-    final rows = await _db
-        .from('support_messages')
-        .select()
-        .eq('ticket_id', ticketId)
-        .order('created_at', ascending: true);
+    final rows = await _db.from('support_messages').select().eq('ticket_id', ticketId).order('created_at', ascending: true);
     return rows.map(TicketMessage.fromRow).toList();
   }
 
@@ -654,5 +625,9 @@ class Cloud extends ChangeNotifier {
 }
 
 extension FeatureSwitch on BuildContext {
-  bool feature(String key) => select<Cloud, bool>((c) => c.feature(key));
+  bool feature(String key) {
+    final allowed = select<Cloud, bool>((c) => c.feature(key));
+    final solo = select<Store, bool>((s) => s.solo);
+    return allowed && !(solo && Usage.soloOff.contains(key));
+  }
 }

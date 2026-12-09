@@ -4,20 +4,26 @@ import 'package:provider/provider.dart';
 import 'core/config.dart';
 import 'data/store.dart';
 import 'screens/auth.dart';
+import 'screens/care.dart';
+import 'screens/chat.dart';
+import 'screens/dreams.dart';
 import 'screens/lock.dart';
 import 'screens/mini.dart';
+import 'screens/music.dart';
+import 'screens/watch.dart';
 import 'screens/notes.dart';
 import 'screens/onboarding.dart';
 import 'screens/paused.dart';
 import 'screens/setup.dart';
 import 'screens/shell.dart';
+import 'screens/touch.dart';
 import 'services/cloud.dart';
 import 'services/desktop.dart';
 import 'services/notifications.dart';
 import 'services/widget_bridge.dart';
-import 'ui/glass.dart';
-import 'ui/motion.dart';
-import 'ui/theme.dart';
+import 'ui/anim.dart';
+import 'ui/kit.dart';
+import 'ui/style.dart';
 
 final rootNav = GlobalKey<NavigatorState>();
 
@@ -34,9 +40,9 @@ class Nav extends ChangeNotifier {
 
   void go(int target, {int? section, String? focus}) {
     rootNav.currentState?.popUntil((r) => r.isFirst);
-    tab = target;
     if (section != null) sub[target] = section;
     this.focus = focus;
+    tab = target;
     notifyListeners();
   }
 
@@ -50,6 +56,11 @@ class Nav extends ChangeNotifier {
       go(days, section: 1);
     } else if (key.startsWith('n:')) {
       openTarget('notes');
+    } else if (key.startsWith('gi:')) {
+      go(partner, focus: 'gifts');
+    } else if (key.startsWith('g:')) {
+      go(home);
+      rootNav.currentState?.push(MaterialPageRoute(builder: (_) => GoalPage(id: key.split(':')[1])));
     } else {
       go(days, section: 0);
     }
@@ -62,6 +73,26 @@ class Nav extends ChangeNotifier {
       case 'notes':
         go(home);
         rootNav.currentState?.push(MaterialPageRoute(builder: (_) => const NotesScreen()));
+      case 'chat':
+        go(home);
+        rootNav.currentState?.push(MaterialPageRoute(builder: (_) => const ChatScreen()));
+      case 'listen':
+        go(home);
+        rootNav.currentState?.push(MaterialPageRoute(builder: (_) => const MusicScreen()));
+      case 'watch':
+        go(home);
+        rootNav.currentState?.push(MaterialPageRoute(builder: (_) => const WatchScreen()));
+      case 'touch':
+        go(home);
+        rootNav.currentState?.push(MaterialPageRoute(builder: (_) => const TouchPadScreen()));
+      case 'care':
+        go(home);
+        rootNav.currentState?.push(MaterialPageRoute(builder: (_) => const CareScreen()));
+      case 'moments':
+        go(moments, section: 0);
+      case 'dreams':
+        go(home);
+        rootNav.currentState?.push(MaterialPageRoute(builder: (_) => const DreamsScreen()));
       default:
         go(home);
     }
@@ -74,7 +105,7 @@ class DearlyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    final accent = accentOf(store.accent);
+    final accent = accentOf(store.themeAccent);
     Haptic.enabled = store.hapticsOn;
     return MaterialApp(
       title: AppConfig.appName,
@@ -107,6 +138,9 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<Store>().shareColour();
+    });
   }
 
   @override
@@ -121,6 +155,7 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       store.lock();
     } else if (state == AppLifecycleState.resumed) {
+      store.shareColour();
       context.read<Cloud>().onResume();
       context.read<Notifications>().reschedule();
       context.read<WidgetBridge>().push();
@@ -142,7 +177,7 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
       child = ValueListenableBuilder<bool>(
         key: const ValueKey('app'),
         valueListenable: Desktop.mini,
-        builder: (context, mini, _) => mini ? const MiniCard() : const Shell(),
+        builder: (context, mini, _) => mini ? const MiniCard() : const TouchListener(child: Shell()),
       );
     }
     return AnimatedSwitcher(duration: Motion.slow, switchInCurve: Motion.curve, child: child);

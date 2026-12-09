@@ -29,7 +29,11 @@ class Notifications {
 
   void Function(String key)? onOpen;
 
+  List<Alert> Function()? extraAlerts;
+
   bool get supported => !kIsWeb;
+
+  bool get remindersOn => store.profile.map('push')['reminders'] != false;
 
   Future<void> init() async {
     if (kIsWeb) return;
@@ -41,21 +45,13 @@ class Notifications {
       } catch (_) {
         tz.setLocalLocation(tz.UTC);
       }
-      const darwin = DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      );
+      const darwin = DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false);
       await _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('ic_stat_dearly'),
           iOS: darwin,
           macOS: darwin,
-          windows: WindowsInitializationSettings(
-            appName: 'Dearly',
-            appUserModelId: 'Dearly.Dearly.Desktop',
-            guid: 'b7a4d9c2-5e1f-4a36-9c08-2d6e8f1a3b57',
-          ),
+          windows: WindowsInitializationSettings(appName: 'Ourly', appUserModelId: 'Dearly.Dearly.Desktop', guid: 'b7a4d9c2-5e1f-4a36-9c08-2d6e8f1a3b57'),
         ),
         onDidReceiveNotificationResponse: _onResponse,
       );
@@ -126,8 +122,10 @@ class Notifications {
 
     final wanted = <String, String>{};
     final byId = <String, Alert>{};
-    if (store.notificationsOn && store.signedIn) {
-      for (final alert in store.alerts(limit: 48)) {
+    if (store.notificationsOn && store.signedIn && remindersOn) {
+      final now = DateTime.now();
+      final alerts = [...store.alerts(limit: 48), ...?extraAlerts?.call().where((a) => a.at.isAfter(now))]..sort((a, b) => a.at.compareTo(b.at));
+      for (final alert in alerts.take(48)) {
         final id = notificationIdFor(alert.key).toString();
         wanted[id] = '${alert.at.toIso8601String()}|${alert.title}|${alert.body}';
         byId[id] = alert;

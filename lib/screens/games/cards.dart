@@ -1,11 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/content.dart';
-import '../../ui/glass.dart';
-import '../../ui/motion.dart';
-import '../../ui/theme.dart';
+import '../../ui/anim.dart';
+import '../../ui/kit.dart';
+import '../../ui/style.dart';
 import 'common.dart';
 
 class CardsScreen extends StatefulWidget {
@@ -16,6 +14,8 @@ class CardsScreen extends StatefulWidget {
 }
 
 class _CardsScreenState extends State<CardsScreen> {
+  static const _title = 'Questions to ask';
+
   String _deck = '';
   List<String> _cards = [];
   int _index = 0;
@@ -46,19 +46,17 @@ class _CardsScreenState extends State<CardsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
+    final c = context.c;
     if (_cards.isEmpty) {
       return const GamePage(
-        title: 'Talk cards',
-        child: Padding(
-          padding: EdgeInsets.only(top: 30),
-          child: EmptyState(icon: Icons.forum_rounded, title: 'No cards yet'),
-        ),
+        title: _title,
+        child: EmptyState(icon: Icons.forum_rounded, title: 'No questions yet', message: 'Questions to talk about together will show here. Check back soon.'),
       );
     }
-    final tilt = (math.Random(_index * 31 + _deck.hashCode).nextDouble() - 0.5) * 0.05;
+    final still = Motion.off(context);
     return GamePage(
-      title: 'Talk cards',
+      title: _title,
+      intro: 'Pick a topic, read the question out loud and take turns to answer.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -66,78 +64,63 @@ class _CardsScreenState extends State<CardsScreen> {
             alignment: WrapAlignment.center,
             spacing: 8,
             runSpacing: 8,
-            children: [
-              for (final deck in Live.decks.keys)
-                Pill(label: deck, selected: deck == _deck, onTap: () => setState(() => _open(deck))),
-            ],
+            children: [for (final deck in Live.decks.keys) Pill(label: deck, selected: deck == _deck, onTap: () => setState(() => _open(deck)))],
           ),
-          const SizedBox(height: 26),
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Transform.rotate(
-                angle: -0.05,
-                child: Container(
-                  height: 320,
-                  margin: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: BoxDecoration(gradient: d.wash, borderRadius: BorderRadius.circular(32)),
-                ),
+          const SizedBox(height: 20),
+          AnimatedSwitcher(
+            duration: still ? Duration.zero : Motion.medium,
+            switchInCurve: Motion.curve,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween(begin: Offset(_forward ? 0.06 : -0.06, 0), end: Offset.zero).animate(animation),
+                child: child,
               ),
-              AnimatedSwitcher(
-                duration: Motion.medium,
-                switchInCurve: Motion.curve,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(
-                    position: Tween(begin: Offset(_forward ? 0.12 : -0.12, 0), end: Offset.zero).animate(animation),
-                    child: child,
-                  ),
-                ),
-                child: Transform.rotate(
-                  key: ValueKey('$_deck$_index'),
-                  angle: tilt,
-                  child: Glass(
-                    radius: 32,
-                    strong: true,
-                    padding: const EdgeInsets.fromLTRB(26, 22, 26, 22),
-                    onTap: () => _step(1),
-                    child: SizedBox(
-                      height: 276,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Tag(_deck, icon: Icons.forum_rounded),
-                              const Spacer(),
-                              Text('${_index + 1} / ${_cards.length}', style: context.tt.bodySmall),
-                            ],
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: Text(
-                                _cards[_index],
-                                textAlign: TextAlign.center,
-                                style: Fonts.display(size: 31, color: d.ink, height: 1.16),
-                              ),
-                            ),
-                          ),
-                          Center(child: Icon(Icons.favorite_rounded, size: 18, color: d.primary.withValues(alpha: 0.5))),
-                        ],
-                      ),
+            ),
+            child: Pressable(
+              key: ValueKey('$_deck$_index'),
+              onTap: () => _step(1),
+              radius: 24,
+              haptic: false,
+              child: Panel(
+                radius: 24,
+                padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        TagLabel(_deck, icon: Icons.forum_rounded),
+                        const Spacer(),
+                        Text('${_index + 1} of ${_cards.length}', style: context.tt.bodySmall),
+                      ],
                     ),
-                  ),
+                    Container(
+                      constraints: const BoxConstraints(minHeight: 230),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Text(_cards[_index], textAlign: TextAlign.center, style: context.tt.headlineSmall?.copyWith(fontSize: 23, height: 1.3)),
+                    ),
+                    Text(
+                      'Tap the card for the next question',
+                      textAlign: TextAlign.center,
+                      style: context.tt.bodySmall?.copyWith(color: c.faint),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 20),
           Row(
             children: [
-              IconBtn(icon: Icons.arrow_back_rounded, tooltip: 'Previous card', onTap: () => _step(-1), size: 54),
+              Expanded(
+                child: SecondaryButton(label: 'Previous', icon: Icons.arrow_back_rounded, onPressed: () => _step(-1)),
+              ),
               const SizedBox(width: 12),
               Expanded(
-                child: PrimaryButton(label: 'Next card', icon: Icons.arrow_forward_rounded, onPressed: () => _step(1)),
+                flex: 2,
+                child: PrimaryButton(label: 'Next question', onPressed: () => _step(1)),
               ),
             ],
           ),

@@ -1,15 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_brand">Dearly</string>
-    <string name="widget_fallback">Open Dearly to get started</string>
-    <string name="widget_together_label">Together</string>
-    <string name="widget_together_description">Your days together, with both your names.</string>
+    <string name="widget_brand">Ourly</string>
+    <string name="widget_fallback">Open Ourly to get started</string>
+
+    <string name="widget_together_label">Days together</string>
+    <string name="widget_together_description">How many days you two have been together, and the next anniversary.</string>
+
     <string name="widget_next_day_label">Next day</string>
     <string name="widget_next_day_description">Your next special day and how long until it.</string>
     <string name="widget_next_day_caption">Next up</string>
-    <string name="widget_next_day_empty">Add a special day in Dearly to see it here</string>
+    <string name="widget_next_day_empty">Add a special day in Ourly to see it here</string>
+
     <string name="widget_note_label">Love note</string>
-    <string name="widget_note_description">Your pinned note, who it is from and how your partner feels.</string>
+    <string name="widget_note_description">Your pinned note and who it is from.</string>
     <string name="widget_note_caption">Love note</string>
-    <string name="widget_note_empty">Pin a note in Dearly to see it here</string>
+    <string name="widget_note_empty">Pin a note in Ourly to see it here</string>
+
+    <string name="widget_mood_label">Partner mood</string>
+    <string name="widget_mood_description">How your partner feels right now.</string>
+    <string name="widget_mood_caption">Mood</string>
+    <string name="widget_mood_empty">No mood shared yet</string>
+
+    <string name="widget_love_label">Send love</string>
+    <string name="widget_love_description">Send a heart, a hug, a kiss or a thought in one tap.</string>
+    <string name="widget_love_caption">Send love</string>
+    <string name="widget_love_heart">Heart</string>
+    <string name="widget_love_hug">Hug</string>
+    <string name="widget_love_kiss">Kiss</string>
+    <string name="widget_love_thinking">Thinking</string>
+
+    <string name="widget_question_label">Today\'s question</string>
+    <string name="widget_question_description">Today\'s question and whether you two have answered.</string>
+    <string name="widget_question_caption">Today\'s question</string>
+    <string name="widget_question_empty">Open Ourly to see today\'s question</string>
+
+    <string name="widget_chat_label">Chat</string>
+    <string name="widget_chat_description">Unread messages and the latest one.</string>
+    <string name="widget_chat_caption">Chat</string>
+    <string name="widget_chat_empty">No messages yet</string>
+
+    <string name="widget_listen_label">Listening together</string>
+    <string name="widget_listen_description">The song you two are listening to.</string>
+    <string name="widget_listen_caption">Listen together</string>
+    <string name="widget_listen_empty">Start a song in Ourly to listen together</string>
+    <string name="widget_listen_untitled">A song</string>
+
+    <string name="widget_memory_label">On this day</string>
+    <string name="widget_memory_description">A moment from this day in past years, or one from your story.</string>
+    <string name="widget_memory_caption">A memory</string>
+    <string name="widget_memory_empty">Add a moment with a photo to see it here</string>
+
+    <string name="push_channel_partner">Messages, love and notes</string>
+    <string name="push_channel_partner_desc">When your partner writes, sends love, pins a note or shares a mood</string>
+    <string name="push_channel_thinking">Touch: thinking of you</string>
+    <string name="push_channel_heartbeat">Touch: heartbeat</string>
+    <string name="push_channel_good">Touch: good news</string>
+    <string name="push_channel_needyou">Touch: I need you</string>
+    <string name="push_channel_needyou_desc">An urgent touch from your partner, with long strong pulses</string>
+    <string name="push_channel_callme">Touch: call me</string>
+    <string name="push_channel_touch_desc">A touch from your partner with its own vibration</string>
+    <string name="push_channel_quiet">Quiet hours</string>
+    <string name="push_channel_quiet_desc">Alerts that arrive silently during your quiet hours</string>
 </resources>

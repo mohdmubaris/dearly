@@ -4,10 +4,9 @@ import 'package:provider/provider.dart';
 import '../app.dart';
 import '../core/models.dart';
 import '../data/store.dart';
-import '../ui/glass.dart';
-import '../ui/motion.dart';
-import '../ui/parts.dart';
-import '../ui/theme.dart';
+import '../services/cloud.dart';
+import '../ui/kit.dart';
+import '../ui/style.dart';
 
 class PartnerTab extends StatefulWidget {
   const PartnerTab({super.key});
@@ -19,15 +18,17 @@ class PartnerTab extends StatefulWidget {
 class _PartnerTabState extends State<PartnerTab> {
   final _search = TextEditingController();
   bool _aboutPartner = true;
-  String? _category;
 
   @override
   void initState() {
     super.initState();
     final nav = context.read<Nav>();
-    if (nav.focus != null) {
-      _category = nav.focus;
+    final focus = nav.focus;
+    if (focus != null) {
       nav.focus = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openCategory(choiceOf(factCategories, focus));
+      });
     }
   }
 
@@ -37,114 +38,248 @@ class _PartnerTabState extends State<PartnerTab> {
     super.dispose();
   }
 
+  void _openCategory(Choice category) {
+    final store = context.read<Store>();
+    if (store.facts(aboutPartner: _aboutPartner, category: category.id).isEmpty) {
+      editFact(context, aboutPartner: _aboutPartner, category: category.id);
+    } else {
+      open(context, _CategoryPage(category: category, aboutPartner: _aboutPartner));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    final d = context.d;
-    final query = _search.text.trim().toLowerCase();
+    final both = context.feature('aboutMe');
+    if (!both && !_aboutPartner) _aboutPartner = true;
+    final name = store.partnerFirst;
+    final raw = _search.text.trim();
+    final query = raw.toLowerCase();
     final all = store.facts(aboutPartner: _aboutPartner);
-    final shown = query.isEmpty
-        ? all
-        : all.where((f) => f.text.toLowerCase().contains(query) || f.s('note').toLowerCase().contains(query)).toList();
+    int countOf(String id) => all.where((f) => f.category == id).length;
     final filled = [
-      for (final c in factCategories)
-        if ((_category == null || _category == c.id) && shown.any((f) => f.category == c.id)) c,
+      for (final cat in factCategories)
+        if (countOf(cat.id) > 0) cat,
     ];
     final empty = [
-      for (final c in factCategories)
-        if (!all.any((f) => f.category == c.id)) c,
+      for (final cat in factCategories)
+        if (countOf(cat.id) == 0) cat,
     ];
-    final name = _aboutPartner ? store.partnerFirst : 'Me';
+    final searching = query.isNotEmpty && all.isNotEmpty;
+    final matches = searching ? all.where((f) => f.text.toLowerCase().contains(query) || f.s('note').toLowerCase().contains(query)).toList() : const <Item>[];
+    final hits = [
+      for (final cat in factCategories)
+        if (matches.any((f) => f.category == cat.id)) cat,
+    ];
 
-    return TabPage(
-      header: TabHeader(
-        leading: PersonAvatar(me: !_aboutPartner, size: 50),
-        subtitle: 'Everything about',
-        title: _aboutPartner ? store.partnerName : (store.myName.isEmpty ? 'Me' : store.myName),
-      ),
-      top: Segmented<bool>(
-        options: [(true, store.partnerFirst), (false, 'Me')],
-        value: _aboutPartner,
-        onChanged: (v) => setState(() {
-          _aboutPartner = v;
-          _category = null;
-        }),
-      ),
-      fab: AddFab(onTap: () => editFact(context, aboutPartner: _aboutPartner, category: _category)),
+    final String summary;
+    if (all.isEmpty) {
+      summary = 'Nothing saved yet. Tap a group to start.';
+    } else if (searching) {
+      summary = '${matches.length} ${matches.length == 1 ? 'match' : 'matches'} for "$raw"';
+    } else {
+      summary = '${all.length} ${all.length == 1 ? 'note' : 'notes'} in ${filled.length} ${filled.length == 1 ? 'group' : 'groups'}';
+    }
+
+    Widget card(Choice cat) => _CategoryCard(category: cat, count: countOf(cat.id), onTap: () => _openCategory(cat));
+
+    return TabScreen(
+      maxWidth: context.wide ? 1080 : 720,
+      leading: PersonAvatar(me: !_aboutPartner, size: 48),
+      title: _aboutPartner ? name : 'About you',
+      subtitle: _aboutPartner ? 'Everything you know about $name' : 'What you love, so $name can get it right',
+      top: both ? Segments<bool>(items: [(true, name), (false, 'Me')], value: _aboutPartner, onChanged: (v) => setState(() => _aboutPartner = v)) : null,
+      actions: [
+        RoundButton(
+          icon: Icons.add_rounded,
+          tooltip: 'Add a note',
+          filled: true,
+          onTap: () => editFact(context, aboutPartner: _aboutPartner),
+        ),
+      ],
       children: [
-        AppField(
-          controller: _search,
-          hint: 'Search ${all.length} ${all.length == 1 ? 'note' : 'notes'}',
-          icon: Icons.search_rounded,
-          onChanged: (_) => setState(() {}),
-          action: TextInputAction.search,
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 38,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Pill(label: 'All', selected: _category == null, onTap: () => setState(() => _category = null)),
-              for (final c in factCategories)
-                if (all.any((f) => f.category == c.id))
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Pill(
-                      label: c.label,
-                      icon: c.icon,
-                      selected: _category == c.id,
-                      onTap: () => setState(() => _category = _category == c.id ? null : c.id),
-                    ),
-                  ),
+              Text(summary, style: context.tt.titleSmall),
+              if (!store.solo) ...[const SizedBox(height: 2), _SharedLine(name: name, paired: store.paired)],
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        if (all.isEmpty)
-          EmptyState(
-            icon: Icons.favorite_rounded,
-            title: _aboutPartner ? 'Start with one thing $name loves' : 'Add what you love',
-            action: 'Add',
-            onAction: () => editFact(context, aboutPartner: _aboutPartner),
-          )
-        else if (filled.isEmpty)
-          const EmptyState(icon: Icons.search_off_rounded, title: 'Nothing matches'),
-        for (var i = 0; i < filled.length; i++)
-          Entrance(
-            index: i,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _CategoryCard(
-                category: filled[i],
-                facts: shown.where((f) => f.category == filled[i].id).toList(),
-                aboutPartner: _aboutPartner,
-              ),
+        if (all.isNotEmpty) ...[
+          InputField(
+            controller: _search,
+            hint: 'Search your notes',
+            icon: Icons.search_rounded,
+            action: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            suffix: raw.isEmpty
+                ? null
+                : RoundButton(icon: Icons.close_rounded, tooltip: 'Clear search', plain: true, size: 44, onTap: () => setState(_search.clear)),
+          ),
+          const SizedBox(height: 18),
+        ],
+        if (searching) ...[
+          if (matches.isEmpty)
+            const EmptyState(icon: Icons.search_off_rounded, title: 'No notes match', message: 'Try a different word, or clear the search to see every group.'),
+          for (var i = 0; i < hits.length; i++)
+            Section(
+              top: i == 0 ? 0 : 22,
+              title: hits[i].label,
+              child: _FactList(category: hits[i], facts: matches.where((f) => f.category == hits[i].id).toList(), aboutPartner: _aboutPartner),
             ),
-          ),
-        if (empty.isNotEmpty && query.isEmpty && _category == null && all.isNotEmpty) ...[
-          const SectionTitle('Add more'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final c in empty)
-                Pill(
-                  label: c.label,
-                  icon: c.icon,
-                  trailing: Icon(Icons.add_rounded, size: 16, color: d.faint),
-                  onTap: () => editFact(context, aboutPartner: _aboutPartner, category: c.id),
-                ),
-            ],
-          ),
+        ] else ...[
+          if (filled.isNotEmpty) _Grid(children: [for (final cat in filled) card(cat)]),
+          if (empty.isNotEmpty)
+            Section(
+              top: filled.isEmpty ? 0 : 26,
+              title: filled.isEmpty ? 'Pick a group to start' : 'Not added yet',
+              subtitle: 'Tap one to add the first note',
+              child: _Grid(children: [for (final cat in empty) card(cat)]),
+            ),
         ],
       ],
     );
   }
 }
 
+class _SharedLine extends StatelessWidget {
+  const _SharedLine({required this.name, required this.paired});
+
+  final String name;
+  final bool paired;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(Icons.people_outline_rounded, size: 15, color: context.c.muted),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          paired ? 'Shared with $name, except notes marked Only me.' : 'Shared with $name once they join, except notes marked Only me.',
+          style: context.tt.bodySmall,
+        ),
+      ),
+    ],
+  );
+}
+
+class _Grid extends StatelessWidget {
+  const _Grid({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final cols = box.maxWidth >= 860 ? 4 : (box.maxWidth >= 560 ? 3 : 2);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i += cols)
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var j = 0; j < cols; j++) ...[
+                      if (j > 0) const SizedBox(width: 12),
+                      Expanded(child: i + j < children.length ? children[i + j] : const SizedBox.shrink()),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
 class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({required this.category, required this.facts, required this.aboutPartner});
+  const _CategoryCard({required this.category, required this.count, required this.onTap});
+
+  final Choice category;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final filled = count > 0;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Panel(
+          onTap: onTap,
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconSquare(category.icon, size: 40, rainbow: filled, color: filled ? null : c.muted),
+                  const Spacer(),
+                  Icon(filled ? Icons.chevron_right_rounded : Icons.add_rounded, size: 20, color: c.faint),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(category.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+              const SizedBox(height: 2),
+              Text(
+                filled ? '$count ${count == 1 ? 'note' : 'notes'}' : 'Add the first one',
+                style: context.tt.bodySmall?.copyWith(color: filled ? c.muted : c.faint),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryPage extends StatelessWidget {
+  const _CategoryPage({required this.category, required this.aboutPartner});
+
+  final Choice category;
+  final bool aboutPartner;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<Store>();
+    final facts = store.facts(aboutPartner: aboutPartner, category: category.id);
+    final name = store.partnerFirst;
+    final who = aboutPartner ? name : 'you';
+    return AppPage(
+      title: category.label,
+      intro: category.hint.isEmpty ? 'About $who.' : 'About $who. For example: ${category.hint}',
+      bottom: PrimaryButton(
+        label: 'Add to ${category.label}',
+        icon: Icons.add_rounded,
+        onPressed: () => editFact(context, aboutPartner: aboutPartner, category: category.id),
+      ),
+      children: [
+        if (facts.isEmpty)
+          EmptyState(icon: category.icon, title: 'Nothing here yet', message: 'Use the button below to add the first one about $who.')
+        else
+          _FactList(category: category, facts: facts, aboutPartner: aboutPartner),
+        if (!store.solo && facts.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 14, left: 2),
+            child: _SharedLine(name: name, paired: store.paired),
+          ),
+      ],
+    );
+  }
+}
+
+class _FactList extends StatelessWidget {
+  const _FactList({required this.category, required this.facts, required this.aboutPartner});
 
   final Choice category;
   final List<Item> facts;
@@ -152,77 +287,100 @@ class _CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
-    return Glass(
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              IconBubble(category.icon, size: 38),
-              const SizedBox(width: 12),
-              Expanded(child: Text(category.label, style: context.tt.titleMedium)),
-              IconBtn(
-                icon: Icons.add_rounded,
-                tooltip: 'Add to ${category.label}',
-                size: 36,
-                onTap: () => editFact(context, aboutPartner: aboutPartner, category: category.id),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final f in facts)
-                Tap(
-                  radius: 14,
-                  onTap: () => editFact(context, aboutPartner: aboutPartner, item: f),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: d.field,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: d.line),
-                    ),
-                    child: Row(
+    final gutter = swatchCategories.contains(category.id) || facts.any((f) => f.data['color'] is int);
+    return RowGroup(
+      indent: gutter ? 64 : 14,
+      children: [for (final f in facts) _FactRow(item: f, aboutPartner: aboutPartner, gutter: gutter)],
+    );
+  }
+}
+
+class _FactRow extends StatelessWidget {
+  const _FactRow({required this.item, required this.aboutPartner, required this.gutter});
+
+  final Item item;
+  final bool aboutPartner;
+  final bool gutter;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final store = context.read<Store>();
+    final color = item.data['color'] is int ? item.i('color') : null;
+    final note = item.s('note');
+    return Semantics(
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () {
+            Haptic.light();
+            editFact(context, aboutPartner: aboutPartner, item: item);
+          },
+          highlightColor: c.ink.withValues(alpha: 0.04),
+          splashFactory: NoSplash.splashFactory,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+              child: Row(
+                children: [
+                  if (gutter) ...[SizedBox(width: 36, child: color == null ? null : Center(child: Swatch(color, size: 24))), const SizedBox(width: 14)],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (f.data['color'] is int) ...[Swatch(f.i('color'), size: 16), const SizedBox(width: 8)],
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(f.text, style: context.tt.labelLarge?.copyWith(fontSize: 14)),
-                              if (f.s('note').isNotEmpty)
-                                Text(f.s('note'), style: context.tt.bodySmall?.copyWith(fontSize: 12)),
-                            ],
+                        Text(item.text, style: context.tt.titleSmall),
+                        if (note.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(note, style: context.tt.bodySmall),
                           ),
-                        ),
-                        if (f.isPrivate) ...[
-                          const SizedBox(width: 7),
-                          Icon(Icons.lock_rounded, size: 13, color: d.faint),
-                        ],
+                        if (!store.isMine(item))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text('Added by ${store.nameOf(item.author)}', style: context.tt.bodySmall?.copyWith(color: c.faint)),
+                          ),
+                        if (item.isPrivate)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.lock_outline_rounded, size: 13, color: c.muted),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text('Only you can see this', style: context.tt.labelSmall?.copyWith(color: c.muted)),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                ),
-            ],
+                  const SizedBox(width: 6),
+                  Icon(Icons.chevron_right_rounded, size: 20, color: c.faint),
+                ],
+              ),
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-Future<void> editFact(BuildContext context, {required bool aboutPartner, Item? item, String? category}) => showSheet<void>(
-  context,
-  title: item == null ? 'New note' : 'Edit note',
-  builder: (_) => _FactForm(aboutPartner: aboutPartner, item: item, category: category),
-);
+Future<void> editFact(BuildContext context, {required bool aboutPartner, Item? item, String? category}) {
+  final name = context.read<Store>().partnerFirst;
+  final who = aboutPartner ? name : 'you';
+  return showSheet<void>(
+    context,
+    title: item == null ? 'Add a note about $who' : 'Edit note about $who',
+    subtitle: 'Pick a topic, then write it down',
+    builder: (_) => _FactForm(aboutPartner: aboutPartner, item: item, category: category),
+  );
+}
 
 class _FactForm extends StatefulWidget {
   const _FactForm({required this.aboutPartner, this.item, this.category});
@@ -241,6 +399,7 @@ class _FactFormState extends State<_FactForm> {
   late String _category = widget.item?.category ?? widget.category ?? factCategories.first.id;
   late int? _color = widget.item?.data['color'] is int ? widget.item!.i('color') : null;
   late bool _onlyMe = widget.item?.isPrivate ?? (_category == 'gifts' && widget.aboutPartner);
+  String? _error;
 
   @override
   void dispose() {
@@ -251,7 +410,10 @@ class _FactFormState extends State<_FactForm> {
 
   void _save() {
     final text = _text.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty) {
+      setState(() => _error = 'Write something first');
+      return;
+    }
     final store = context.read<Store>();
     final data = <String, dynamic>{
       'category': _category,
@@ -261,11 +423,7 @@ class _FactFormState extends State<_FactForm> {
     };
     final item = widget.item;
     if (item == null) {
-      store.add(
-        Kind.fact,
-        {...data, if (!widget.aboutPartner) 'aboutMe': true}..removeWhere((_, v) => v == null),
-        onlyMe: _onlyMe,
-      );
+      store.add(Kind.fact, {...data, if (!widget.aboutPartner) 'aboutMe': true}..removeWhere((_, v) => v == null), onlyMe: _onlyMe);
     } else {
       store.update(item, data, onlyMe: store.isMine(item) ? _onlyMe : null);
     }
@@ -278,11 +436,13 @@ class _FactFormState extends State<_FactForm> {
     final choice = choiceOf(factCategories, _category);
     final item = widget.item;
     final store = context.read<Store>();
+    final name = store.partnerFirst;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        ChoiceRow(
+        const FieldLabel('Topic'),
+        ChoicePills(
           choices: factCategories,
           value: _category,
           onChanged: (v) => setState(() {
@@ -290,50 +450,68 @@ class _FactFormState extends State<_FactForm> {
             if (item == null) _onlyMe = v == 'gifts' && widget.aboutPartner;
           }),
         ),
-        const SizedBox(height: 18),
-        AppField(
+        const SizedBox(height: 20),
+        InputField(
           controller: _text,
-          hint: choice.hint,
-          icon: choice.icon,
+          label: choice.label,
+          hint: choice.hint.isEmpty ? 'Write it here' : 'For example: ${choice.hint}',
           autofocus: item == null,
           action: TextInputAction.done,
+          error: _error,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
           onSubmitted: (_) => _save(),
         ),
-        const SizedBox(height: 12),
-        AppField(controller: _note, hint: 'Add a detail (optional)', icon: Icons.notes_rounded),
+        const SizedBox(height: 16),
+        InputField(controller: _note, label: 'Extra detail', hint: 'Optional', help: 'Anything that helps, like where to find it'),
         if (swatchCategories.contains(_category)) ...[
-          const FormLabel('Colour'),
+          const FieldLabel('Colour', help: 'Pick the closest one. Tap it again to clear it.'),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: 4,
+            runSpacing: 4,
             children: [
-              for (final s in swatches)
-                Tap(
-                  radius: 99,
-                  onTap: () => setState(() => _color = _color == s ? null : s),
-                  child: Swatch(s, size: 34, selected: _color == s),
+              for (var i = 0; i < swatches.length; i++)
+                Semantics(
+                  button: true,
+                  selected: _color == swatches[i],
+                  label: 'Colour ${i + 1}',
+                  excludeSemantics: true,
+                  child: Pressable(
+                    radius: 99,
+                    onTap: () => setState(() => _color = _color == swatches[i] ? null : swatches[i]),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Swatch(swatches[i], size: 36, selected: _color == swatches[i]),
+                    ),
+                  ),
                 ),
             ],
           ),
         ],
         if (item == null || store.isMine(item)) ...[
-          const SizedBox(height: 16),
-          SwitchTile(
-            icon: Icons.lock_rounded,
-            label: 'Only me',
-            subtitle: 'Hidden from ${store.partnerFirst}',
-            value: _onlyMe,
-            onChanged: (v) => setState(() => _onlyMe = v),
+          const SizedBox(height: 20),
+          RowGroup(
+            children: [
+              ToggleRow(
+                icon: Icons.lock_outline_rounded,
+                title: 'Only me',
+                subtitle: store.solo ? 'Keep it secret, for example gift ideas.' : 'Keep it secret, for example gift ideas. $name will not see it.',
+                value: _onlyMe,
+                onChanged: (v) => setState(() => _onlyMe = v),
+              ),
+            ],
           ),
         ],
         FormActions(
+          label: item == null ? 'Save note' : 'Save changes',
           onSave: _save,
           onDelete: item == null
               ? null
               : () {
                   store.remove(item);
                   Navigator.of(context).pop();
-                  toast(context, 'Deleted', action: 'Undo', onAction: () => store.restore(item));
+                  toast(context, 'Note deleted', action: 'Undo', onAction: () => store.restore(item));
                 },
         ),
       ],

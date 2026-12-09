@@ -6,9 +6,11 @@ import '../data/store.dart';
 import '../services/account.dart';
 import '../services/cloud.dart';
 import '../services/notifications.dart';
-import '../ui/glass.dart';
-import '../ui/motion.dart';
-import '../ui/theme.dart';
+import '../ui/brand.dart';
+import '../ui/kit.dart';
+import '../ui/style.dart';
+import '../ui/art.dart';
+import 'notify.dart';
 
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key});
@@ -18,11 +20,14 @@ class SetupScreen extends StatefulWidget {
 }
 
 class _SetupScreenState extends State<SetupScreen> {
+  static const _nameMissing = 'Enter your name';
+
   late final TextEditingController _name;
   late final TextEditingController _partner;
   final _code = TextEditingController();
   DateTime? _since;
   bool _busy = false;
+  bool _asking = false;
   String? _error;
 
   @override
@@ -45,9 +50,8 @@ class _SetupScreenState extends State<SetupScreen> {
   Future<void> _finish() async {
     final store = context.read<Store>();
     final cloud = context.read<Cloud>();
-    final notifications = context.read<Notifications>();
     if (_name.text.trim().isEmpty) {
-      setState(() => _error = 'Enter your name');
+      setState(() => _error = _nameMissing);
       return;
     }
     setState(() {
@@ -55,7 +59,8 @@ class _SetupScreenState extends State<SetupScreen> {
       _error = null;
     });
     store.update(store.profile, {'name': _name.text.trim()});
-    final code = _code.text.trim();
+    store.adoptUsage();
+    final code = store.solo ? '' : _code.text.trim();
     if (code.isNotEmpty && Cloud.on) {
       final problem = await cloud.join(code);
       if (!mounted) return;
@@ -75,107 +80,130 @@ class _SetupScreenState extends State<SetupScreen> {
       }
     }
     if (_since != null) store.since = _since;
-    notifications.requestPermission();
+    if (context.read<Notifications>().supported) {
+      setState(() {
+        _busy = false;
+        _asking = true;
+      });
+      return;
+    }
     store.setAccount('setup', true);
+  }
+
+  Future<void> _allow() async {
+    final store = context.read<Store>();
+    final notifications = context.read<Notifications>();
+    setState(() => _busy = true);
+    await notifications.requestPermission();
+    store.setAccount('setup', true);
+  }
+
+  void _later() => context.read<Store>().setAccount('setup', true);
+
+  Future<void> _pickSince() async {
+    final picked = await pickDate(context, initial: _since, last: DateTime.now());
+    if (picked != null) setState(() => _since = picked);
   }
 
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
-    return Scaffold(
-      body: AppBackground(
-        child: SafeArea(
+    if (_asking) return NotifyAsk(onAllow: _allow, onLater: _later, busy: _busy);
+    final c = context.c;
+    final solo = context.select<Store, bool>((s) => s.solo);
+    final pairing = Cloud.on && !context.read<Store>().isDemo && context.feature('pairing');
+    final nameError = _error == _nameMissing ? _error : null;
+    final otherError = _error != null && _error != _nameMissing ? _error : null;
+    const gap = SizedBox(height: 20);
+
+    return Backdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+              padding: const EdgeInsets.fromLTRB(pagePad, 28, pagePad, 28),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
+                constraints: const BoxConstraints(maxWidth: 460),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Entrance(
-                      scale: true,
-                      child: Row(
+                    const Center(child: Logo(size: 56)),
+                    const SizedBox(height: 16),
+                    Text('The two of you', textAlign: TextAlign.center, style: context.tt.headlineMedium),
+                    const SizedBox(height: 6),
+                    Text(
+                      'A few details to set up your space. You can change them any time in Settings.',
+                      textAlign: TextAlign.center,
+                      style: context.tt.bodyMedium?.copyWith(color: c.muted),
+                    ),
+                    const SizedBox(height: 22),
+                    if (solo) const Callout(icon: Icons.visibility_off_outlined, title: 'Just me', body: 'Private to you. They never get an invite.'),
+                    Panel(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Avatar(name: '', size: 64),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Beat(child: Icon(Icons.favorite_rounded, size: 30, color: d.primary)),
+                          InputField(
+                            controller: _name,
+                            label: 'Your name',
+                            help: solo ? 'We use it to greet you.' : 'Your partner sees this name.',
+                            icon: Icons.person_outline_rounded,
+                            capitalization: TextCapitalization.words,
+                            action: TextInputAction.next,
+                            autofill: const [AutofillHints.givenName],
+                            error: nameError,
+                            onChanged: nameError == null ? null : (_) => setState(() => _error = null),
                           ),
-                          const Avatar(name: '', size: 64, alt: true),
+                          gap,
+                          InputField(
+                            controller: _partner,
+                            label: 'Their name',
+                            help: solo ? 'The person this space is about. Only you see it.' : 'The name you use for them in Ourly.',
+                            icon: Icons.favorite_border_rounded,
+                            capitalization: TextCapitalization.words,
+                            action: TextInputAction.done,
+                          ),
+                          gap,
+                          PickRow(
+                            icon: Icons.event_outlined,
+                            label: 'Together since',
+                            value: _since == null ? 'Choose a date' : longDate(_since!),
+                            onTap: _pickSince,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 2, top: 6),
+                            child: Text('We count your days together from this date. You can add it later.', style: context.tt.bodySmall),
+                          ),
+                          if (pairing) ...[
+                            gap,
+                            InputField(
+                              controller: _code,
+                              label: 'Partner code (optional)',
+                              hint: 'ABC123',
+                              help:
+                                  'Has your partner already joined? Type the code from their Settings to connect. '
+                                  'You can also do this later.',
+                              icon: Icons.link_rounded,
+                              capitalization: TextCapitalization.characters,
+                              maxLength: 6,
+                            ),
+                          ],
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    Entrance(
-                      index: 1,
-                      child: Text('The two of you', style: Fonts.display(size: 40, color: d.ink)),
-                    ),
-                    const SizedBox(height: 22),
-                    Entrance(
-                      index: 2,
-                      child: Glass(
-                        blur: true,
-                        radius: 30,
-                        padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AppField(
-                              controller: _name,
-                              label: 'Your name',
-                              icon: Icons.person_rounded,
-                              capitalization: TextCapitalization.words,
-                              action: TextInputAction.next,
-                            ),
-                            const SizedBox(height: 14),
-                            AppField(
-                              controller: _partner,
-                              label: 'Their name',
-                              icon: Icons.favorite_rounded,
-                              capitalization: TextCapitalization.words,
-                              action: TextInputAction.done,
-                            ),
-                            const SizedBox(height: 14),
-                            PickerTile(
-                              icon: Icons.event_rounded,
-                              label: 'Together since',
-                              value: _since == null ? 'Choose a date' : longDate(_since!),
-                              onTap: () async {
-                                final picked = await pickDate(context, initial: _since, last: DateTime.now());
-                                if (picked != null) setState(() => _since = picked);
-                              },
-                            ),
-                            if (Cloud.on && !context.read<Store>().isDemo) ...[
-                              const SizedBox(height: 14),
-                              AppField(
-                                controller: _code,
-                                label: 'Partner code (optional)',
-                                hint: 'ABC123',
-                                icon: Icons.link_rounded,
-                                capitalization: TextCapitalization.characters,
-                                maxLength: 6,
-                              ),
-                            ],
-                            if (_error != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: Text(_error!, style: context.tt.bodySmall?.copyWith(color: d.bad, fontSize: 13.5)),
-                              ),
-                            const SizedBox(height: 20),
-                            PrimaryButton(label: 'Continue', onPressed: _finish, loading: _busy),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Entrance(
-                      index: 3,
-                      child: TextButton(
-                        onPressed: () => context.read<Account>().signOut(),
-                        child: const Text('Use another account'),
+                    if (otherError != null) ...[
+                      const SizedBox(height: 14),
+                      Callout(icon: Icons.error_outline_rounded, title: otherError, color: c.bad),
+                    ] else
+                      const SizedBox(height: 20),
+                    PrimaryButton(dark: true, label: 'Save and continue', onPressed: _finish, loading: _busy),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: SizedBox(
+                        height: 44,
+                        child: QuietButton(label: 'Use another account', color: c.muted, onPressed: () => context.read<Account>().signOut()),
                       ),
                     ),
                   ],

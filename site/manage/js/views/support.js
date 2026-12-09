@@ -209,7 +209,7 @@ export function mount(host, ctx) {
 
   const bubble = (message, who) => {
     const kind = message.internal ? 'note' : message.from_admin ? 'support' : 'customer';
-    const name = message.internal ? 'Internal note' : message.from_admin ? 'Dearly support' : who;
+    const name = message.internal ? 'Internal note' : message.from_admin ? 'Ourly support' : who;
     const files = Array.isArray(message.attachments) ? message.attachments.length : 0;
     return html`
       <div class="msg ${kind}">
@@ -259,7 +259,7 @@ export function mount(host, ctx) {
     const internal = form.querySelector('[data-internal]').checked;
     form.classList.toggle('is-note', internal);
     form.querySelector('[data-send-label]').textContent = internal ? 'Add note' : 'Send reply';
-    form.querySelector('textarea').placeholder = internal ? 'Write a note only admins can see' : 'Write a reply as Dearly support';
+    form.querySelector('textarea').placeholder = internal ? 'Write a note only admins can see' : 'Write a reply as Ourly support';
   }
 
   function renderThread() {
@@ -292,7 +292,7 @@ export function mount(host, ctx) {
       <div class="thread-scroll" tabindex="0" role="log" aria-label="Messages"></div>
       <form class="composer ${draft.internal ? 'is-note' : ''}" novalidate>
         <label class="sr-only" for="reply-box">Your message</label>
-        <textarea id="reply-box" class="textarea" rows="3" placeholder="Write a reply as Dearly support">${draft.text}</textarea>
+        <textarea id="reply-box" class="textarea" rows="3" placeholder="Write a reply as Ourly support">${draft.text}</textarea>
         <div class="composer-bar">
           <button type="button" class="btn btn-ghost btn-sm" data-saved aria-haspopup="menu" aria-expanded="false">${icon('bookmark', 15)}Saved replies</button>
           <label class="switch compact">

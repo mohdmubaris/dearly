@@ -1,76 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
-    android:orientation="vertical"
-    android:padding="14dp">
+    tools:ignore="HardcodedText">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg" />
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_glow"
+        android:tint="@color/widget_accent" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="14dp">
 
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_stat_dearly"
-            android:tint="@color/widget_accent" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_calendar"
+                android:tint="@color/widget_caption" />
+
+            <TextView
+                style="@style/WidgetText.Caption"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/widget_next_day_caption" />
+        </LinearLayout>
 
         <TextView
-            android:layout_width="0dp"
+            style="@style/WidgetText.Title"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginTop="8dp"
+            android:text="Picnic by the lake"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:letterSpacing="0.06"
+            android:autoSizeMaxTextSize="44sp"
+            android:autoSizeMinTextSize="14sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="serif"
+            android:gravity="bottom|start"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="@string/widget_next_day_caption"
-            android:textAllCaps="true"
-            android:textColor="@color/widget_accent"
-            android:textSize="11sp"
+            android:text="In 12 days"
+            android:textColor="@color/widget_caption"
+            android:textSize="26sp"
             android:textStyle="bold" />
+
+        <TextView
+            style="@style/WidgetText.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="17 December 2026"
+            android:textSize="12sp" />
     </LinearLayout>
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="Our anniversary"
-        android:textColor="@color/widget_text"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        tools:ignore="HardcodedText" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:autoSizeMaxTextSize="40sp"
-        android:autoSizeMinTextSize="14sp"
-        android:autoSizeTextType="uniform"
-        android:fontFamily="serif"
-        android:gravity="bottom|start"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:text="in 12 days"
-        android:textColor="@color/widget_accent"
-        android:textSize="24sp"
-        tools:ignore="HardcodedText" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="14 Feb 2027"
-        android:textColor="@color/widget_muted"
-        android:textSize="12sp"
-        tools:ignore="HardcodedText" />
-</LinearLayout>
+</FrameLayout>

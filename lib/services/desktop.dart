@@ -5,9 +5,7 @@ import 'package:window_manager/window_manager.dart';
 class Desktop {
   static bool get isDesktop =>
       !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.windows ||
-          defaultTargetPlatform == TargetPlatform.macOS ||
-          defaultTargetPlatform == TargetPlatform.linux);
+      (defaultTargetPlatform == TargetPlatform.windows || defaultTargetPlatform == TargetPlatform.macOS || defaultTargetPlatform == TargetPlatform.linux);
 
   static final mini = ValueNotifier<bool>(false);
   static Rect? _restore;
@@ -21,7 +19,7 @@ class Desktop {
     if (!isDesktop) return;
     try {
       await windowManager.ensureInitialized();
-      const options = WindowOptions(size: _size, minimumSize: _minSize, center: true, title: 'Dearly');
+      const options = WindowOptions(size: _size, minimumSize: _minSize, center: true, title: 'Ourly');
       await windowManager.waitUntilReadyToShow(options, () async {
         await windowManager.show();
         await windowManager.focus();

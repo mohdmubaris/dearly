@@ -42,7 +42,7 @@ Filter by name or email, status, role, relationship (paired or solo), platform, 
 Filter by name or email, state (paired, waiting for a partner, quiet for 30 days) and creation date, and sort. Open a space to see both members and counts. Delete a space (you type to confirm). CSV export.
 
 **Support**
-An inbox with tabs for each status (Open, Pending, Resolved, Closed) and filters for priority, category, source (app or web), search and date. Open a request to read the conversation, reply as "Dearly support", or add an internal note that only admins can see. Saved replies insert common answers. Change status and priority from the conversation. New messages arrive live, and unread requests are marked.
+An inbox with tabs for each status (Open, Pending, Resolved, Closed) and filters for priority, category, source (app or web), search and date. Open a request to read the conversation, reply as "Ourly support", or add an internal note that only admins can see. Saved replies insert common answers. Change status and priority from the conversation. New messages arrive live, and unread requests are marked.
 
 **Help articles**
 Questions and answers shown in the app and on the support portal. Write the title, answer, category and order, and choose whether it is published. Filter by search, category and published.

@@ -44,3 +44,8 @@ app.*.map.json
 key.properties
 *.p12
 *.mobileprovision
+
+/.firebase/
+
+*.p8
+*service-account*.json

@@ -20,6 +20,7 @@ env:
   MAP_TILES: ${{ vars.MAP_TILES }}
   MAP_TILES_DARK: ${{ vars.MAP_TILES_DARK }}
   MAP_CREDIT: ${{ vars.MAP_CREDIT }}
+  SOCIAL_SIGN_IN: ${{ vars.SOCIAL_SIGN_IN }}
   GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
   GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
 
@@ -105,11 +106,11 @@ jobs:
       - uses: ./.github/actions/setup
       - run: flutter build macos --release --dart-define-from-file=config/env.json
       - name: Zip the app
-        run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/Dearly.app Dearly-macos.zip
+        run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/Dearly.app Ourly-macos.zip
       - uses: actions/upload-artifact@v4
         with:
           name: dearly-macos
-          path: Dearly-macos.zip
+          path: Ourly-macos.zip
 
   ios:
     name: iOS (Xcode 27, iOS 27 SDK)
@@ -145,8 +146,8 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qr Dearly-unsigned.ipa Payload
+          zip -qr Ourly-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: dearly-ios-unsigned
-          path: Dearly-unsigned.ipa
+          path: Ourly-unsigned.ipa

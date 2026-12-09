@@ -3,7 +3,15 @@
     <color name="splash_background">#E8365D</color>
     <color name="widget_accent">#E8365D</color>
     <color name="widget_accent2">#FF8F70</color>
-    <color name="widget_surface">#FFFFFF</color>
-    <color name="widget_text">#1F1A1D</color>
-    <color name="widget_muted">#6E6670</color>
+    <color name="widget_surface">#1E1219</color>
+    <color name="widget_wine_top">#2E1724</color>
+    <color name="widget_wine_bottom">#130A10</color>
+    <color name="widget_text">#FFF4F7</color>
+    <color name="widget_muted">#C3AEB9</color>
+    <color name="widget_caption">#FFB3C2</color>
+    <color name="widget_chip">#1AFFFFFF</color>
+    <color name="widget_chip_edge">#26FFFFFF</color>
+    <color name="widget_track">#38FFFFFF</color>
+    <color name="widget_purple_start">#7357EE</color>
+    <color name="widget_purple_end">#5A3EDC</color>
 </resources>

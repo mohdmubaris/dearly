@@ -53,7 +53,7 @@ export function mountRequests(root, ctx, route) {
       <header class="page-head">
         <div>
           <h1 class="page-title display" tabindex="-1" data-title>My requests</h1>
-          <p class="page-sub">Your messages with the Dearly team.</p>
+          <p class="page-sub">Your messages with the Ourly team.</p>
         </div>
         ${user ? html`<a class="btn btn-primary" href="${href.contact()}">${icon('plus', 16)}New request</a>` : ''}
       </header>

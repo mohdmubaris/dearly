@@ -3,13 +3,16 @@ import 'package:provider/provider.dart';
 
 import '../../core/models.dart';
 import '../../data/store.dart';
-import '../../ui/glass.dart';
-import '../../ui/motion.dart';
-import '../../ui/theme.dart';
+import '../../ui/anim.dart';
+import '../../ui/kit.dart';
+import '../../ui/style.dart';
 import 'common.dart';
 
 class TicTacScreen extends StatelessWidget {
   const TicTacScreen({super.key});
+
+  static const _title = 'Tic-tac-hearts';
+  static const _intro = 'Take turns to mark a square. Get three in a row, in any direction, to win.';
 
   static const _lines = [
     [0, 1, 2],
@@ -64,76 +67,129 @@ class TicTacScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    final d = context.d;
+    final c = context.c;
     final game = store.activeGame('tictac');
     if (game == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => start(store));
-      return const GamePage(title: 'Tic-tac-hearts', child: SizedBox.shrink());
+      return const GamePage(
+        title: _title,
+        intro: _intro,
+        child: Padding(padding: EdgeInsets.only(top: 40), child: Loader()),
+      );
     }
     final board = game.ints('board');
     final line = game.ints('line');
+    final name = store.partnerFirst;
+    final playing = game.s('status') == 'playing';
+    final canPlay = playing && board.length == 9 && store.canMove(game.s('turn'));
+    bool mine(int mark) => (mark == 1 ? game.s('p1') : game.s('p2')) == store.me;
+
+    Widget cell(int i) {
+      final mark = board.length == 9 ? board[i] : 0;
+      final label = mark == 0
+          ? 'Square ${i + 1}, empty'
+          : mine(mark)
+          ? 'Square ${i + 1}, your heart'
+          : 'Square ${i + 1}, $name\'s ring';
+      return _Cell(
+        key: ValueKey('tictac-cell-$i'),
+        mark: mark,
+        mine: mark != 0 && mine(mark),
+        win: line.contains(i),
+        label: label,
+        onTap: canPlay && mark == 0 ? () => _move(context, store, game, i) : null,
+      );
+    }
+
+    Widget legend(IconData icon, Color color, String who) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 6),
+        Text(who, style: context.tt.labelMedium),
+      ],
+    );
+
     return GamePage(
-      title: 'Tic-tac-hearts',
+      title: _title,
+      intro: _intro,
       onNew: () => start(store),
       child: Column(
         children: [
           TurnBar(store: store, game: game),
-          const SizedBox(height: 26),
+          const SizedBox(height: 20),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
+            constraints: const BoxConstraints(maxWidth: 360),
             child: AspectRatio(
               aspectRatio: 1,
-              child: GridView.count(
-                crossAxisCount: 3,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                physics: const NeverScrollableScrollPhysics(),
+              child: Column(
                 children: [
-                  for (var i = 0; i < 9; i++)
-                    Glass(
-                      radius: 24,
-                      padding: EdgeInsets.zero,
-                      gradient: line.contains(i) ? d.gradient : null,
-                      onTap: () => _move(context, store, game, i),
-                      child: Center(
-                        child: board.length == 9 && board[i] != 0
-                            ? TweenAnimationBuilder<double>(
-                                key: ValueKey('$i-${board[i]}'),
-                                tween: Tween(begin: 0.3, end: 1),
-                                duration: Motion.medium,
-                                curve: Motion.spring,
-                                builder: (context, v, child) => Transform.scale(scale: v, child: child),
-                                child: Icon(
-                                  board[i] == 1 ? Icons.favorite_rounded : Icons.circle_outlined,
-                                  size: 56,
-                                  color: line.contains(i) ? Colors.white : (board[i] == 1 ? d.primary : d.secondary),
-                                ),
-                              )
-                            : null,
+                  for (var r = 0; r < 3; r++) ...[
+                    if (r > 0) const SizedBox(height: 10),
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var col = 0; col < 3; col++) ...[if (col > 0) const SizedBox(width: 10), Expanded(child: cell(r * 3 + col))],
+                        ],
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 26),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.favorite_rounded, size: 18, color: d.primary),
-              const SizedBox(width: 6),
-              Text(store.nameOf(game.s('p1')), style: context.tt.labelMedium),
-              const SizedBox(width: 22),
-              Icon(Icons.circle_outlined, size: 18, color: d.secondary),
-              const SizedBox(width: 6),
-              Text(store.nameOf(game.s('p2')), style: context.tt.labelMedium),
-            ],
+          const SizedBox(height: 18),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 22,
+            runSpacing: 8,
+            children: [legend(Icons.favorite_rounded, c.accent, 'You'), legend(Icons.circle_outlined, c.ink, name)],
           ),
-          if (game.s('status') != 'playing') ...[
+          if (!playing) ...[
             const SizedBox(height: 24),
             PrimaryButton(label: 'Play again', icon: Icons.refresh_rounded, onPressed: () => start(store), expand: false),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell({super.key, required this.mark, required this.mine, required this.win, required this.label, this.onTap});
+
+  final int mark;
+  final bool mine;
+  final bool win;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final Widget face = mark == 0
+        ? const SizedBox.shrink(key: ValueKey('empty'))
+        : Icon(mine ? Icons.favorite_rounded : Icons.circle_outlined, key: ValueKey('mark-$mark'), size: 52, color: mine ? c.accent : c.ink);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        radius: 18,
+        haptic: false,
+        child: AnimatedContainer(
+          duration: Motion.fast,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: win ? c.soft : c.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: win ? c.accent : c.line, width: win ? 2 : 1),
+          ),
+          child: AnimatedSwitcher(duration: Motion.off(context) ? Duration.zero : Motion.fast, child: face),
+        ),
       ),
     );
   }

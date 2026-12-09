@@ -321,7 +321,7 @@ export function mountHelp(root, ctx, route) {
       items.push({
         id: 'maintenance',
         level: 'warning',
-        title: 'Dearly is being updated',
+        title: 'Ourly is being updated',
         body: notices.maintenance.message || 'Some things may not work for a short while.',
         fixed: true,
       });

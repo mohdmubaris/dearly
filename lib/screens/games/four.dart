@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../core/models.dart';
 import '../../data/store.dart';
-import '../../ui/glass.dart';
-import '../../ui/motion.dart';
-import '../../ui/theme.dart';
+import '../../ui/anim.dart';
+import '../../ui/kit.dart';
+import '../../ui/style.dart';
 import 'common.dart';
 
 class FourScreen extends StatelessWidget {
@@ -13,6 +13,9 @@ class FourScreen extends StatelessWidget {
 
   static const cols = 7;
   static const rows = 6;
+
+  static const _title = 'Four in a row';
+  static const _intro = 'Tap a column to drop a piece. Line up four, across, down or diagonally, to win.';
 
   static void start(Store store) {
     final last = store.activeGame('four');
@@ -79,75 +82,101 @@ class FourScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    final d = context.d;
+    final c = context.c;
     final game = store.activeGame('four');
     if (game == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => start(store));
-      return const GamePage(title: 'Four in a row', child: SizedBox.shrink());
+      return const GamePage(
+        title: _title,
+        intro: _intro,
+        child: Padding(padding: EdgeInsets.only(top: 40), child: Loader()),
+      );
     }
     final board = game.ints('board');
     final line = game.ints('line');
     final last = game.data['last'];
+    final name = store.partnerFirst;
+    final ready = board.length == cols * rows;
+    final playing = game.s('status') == 'playing';
+    final canPlay = playing && ready && store.canMove(game.s('turn'));
+    bool mine(int mark) => (mark == 1 ? game.s('p1') : game.s('p2')) == store.me;
+
+    Widget column(int col) {
+      final free = canPlay && board[col] == 0;
+      return Semantics(
+        button: true,
+        enabled: free,
+        label: 'Drop a piece in column ${col + 1}',
+        excludeSemantics: true,
+        child: MouseRegion(
+          cursor: free ? SystemMouseCursors.click : MouseCursor.defer,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _drop(context, store, game, col),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var r = 0; r < rows; r++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(3.5),
+                      child: _Disc(
+                        mark: ready ? board[r * cols + col] : 0,
+                        mine: ready && board[r * cols + col] != 0 && mine(board[r * cols + col]),
+                        win: line.contains(r * cols + col),
+                        fresh: last == r * cols + col,
+                        row: r,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget legend(Color color, String who) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(who, style: context.tt.labelMedium),
+      ],
+    );
+
     return GamePage(
-      title: 'Four in a row',
+      title: _title,
+      intro: _intro,
       onNew: () => start(store),
       child: Column(
         children: [
           TurnBar(store: store, game: game),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
-            child: Glass(
-              radius: 28,
-              gradient: d.wash,
-              padding: const EdgeInsets.all(10),
-              child: AspectRatio(
-                aspectRatio: cols / rows,
-                child: Row(
-                  children: [
-                    for (var c = 0; c < cols; c++)
-                      Expanded(
-                        child: Tap(
-                          radius: 16,
-                          scale: 1,
-                          onTap: () => _drop(context, store, game, c),
-                          child: Column(
-                            children: [
-                              for (var r = 0; r < rows; r++)
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(3.5),
-                                    child: _Disc(
-                                      mark: board.length == cols * rows ? board[r * cols + c] : 0,
-                                      win: line.contains(r * cols + c),
-                                      fresh: last == r * cols + c,
-                                      row: r,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
+            child: Panel(
+              radius: 22,
+              padding: const EdgeInsets.all(8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: AspectRatio(
+                  aspectRatio: cols / rows,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [for (var col = 0; col < cols; col++) Expanded(child: column(col))],
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(width: 16, height: 16, decoration: BoxDecoration(gradient: d.gradient, shape: BoxShape.circle)),
-              const SizedBox(width: 6),
-              Text(store.nameOf(game.s('p1')), style: context.tt.labelMedium),
-              const SizedBox(width: 22),
-              Container(width: 16, height: 16, decoration: BoxDecoration(color: d.ink, shape: BoxShape.circle)),
-              const SizedBox(width: 6),
-              Text(store.nameOf(game.s('p2')), style: context.tt.labelMedium),
-            ],
-          ),
-          if (game.s('status') != 'playing') ...[
+          const SizedBox(height: 18),
+          Wrap(alignment: WrapAlignment.center, spacing: 22, runSpacing: 8, children: [legend(c.accent, 'You'), legend(c.ink, name)]),
+          if (!playing) ...[
             const SizedBox(height: 24),
             PrimaryButton(label: 'Play again', icon: Icons.refresh_rounded, onPressed: () => start(store), expand: false),
           ],
@@ -158,37 +187,49 @@ class FourScreen extends StatelessWidget {
 }
 
 class _Disc extends StatelessWidget {
-  const _Disc({required this.mark, required this.win, required this.fresh, required this.row});
+  const _Disc({required this.mark, required this.mine, required this.win, required this.fresh, required this.row});
 
   final int mark;
+  final bool mine;
   final bool win;
   final bool fresh;
   final int row;
 
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
-    final hole = Container(
-      decoration: BoxDecoration(color: d.field, shape: BoxShape.circle, border: Border.all(color: d.line)),
-    );
-    if (mark == 0) return hole;
-    final disc = Container(
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: mark == 1 ? d.gradient : null,
-        color: mark == 1 ? null : d.ink,
-        border: win ? Border.all(color: Colors.white, width: 3) : null,
-        boxShadow: win ? [BoxShadow(color: d.primary.withValues(alpha: 0.6), blurRadius: 14)] : null,
-      ),
-      child: win ? Icon(Icons.favorite_rounded, size: 16, color: mark == 1 ? Colors.white : d.bg) : null,
-    );
+    final c = context.c;
+    if (mark == 0) {
+      return Container(
+        decoration: BoxDecoration(
+          color: c.sunken,
+          shape: BoxShape.circle,
+          border: Border.all(color: c.line),
+        ),
+      );
+    }
+    final color = mine ? c.accent : c.ink;
+    final Widget disc = win
+        ? Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: color, width: 2.5),
+            ),
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              child: Icon(Icons.favorite_rounded, size: 14, color: mine ? c.onAccent : c.bg),
+            ),
+          )
+        : Container(
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          );
     if (!fresh || Motion.off(context)) return disc;
     return TweenAnimationBuilder<double>(
       key: ValueKey('$mark-$row'),
       tween: Tween(begin: -(row + 1).toDouble(), end: 0),
-      duration: Duration(milliseconds: 260 + row * 60),
-      curve: Curves.bounceOut,
+      duration: Duration(milliseconds: 220 + row * 40),
+      curve: Curves.easeOutCubic,
       builder: (context, v, child) => FractionalTranslation(translation: Offset(0, v), child: child),
       child: disc,
     );

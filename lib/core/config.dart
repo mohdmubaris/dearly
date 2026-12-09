@@ -1,5 +1,5 @@
 class AppConfig {
-  static const appName = 'Dearly';
+  static const appName = 'Ourly';
   static const tagline = 'Everything about the one you love.';
   static const version = '1.0.0';
 
@@ -10,14 +10,13 @@ class AppConfig {
 
   static const supportUrl = String.fromEnvironment('SUPPORT_URL');
 
+  static const _social = String.fromEnvironment('SOCIAL_SIGN_IN');
+  static const socialSignIn = _social == '' ? 'apple,google' : _social;
+  static const googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+  static const googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+
   static const appGroupId = 'group.app.dearly.dearly';
   static const urlScheme = 'dearly';
-  static const androidWidgets = [
-    'app.dearly.dearly.widget.TogetherWidgetReceiver',
-    'app.dearly.dearly.widget.NextDayWidgetReceiver',
-    'app.dearly.dearly.widget.NoteWidgetReceiver',
-  ];
-  static const iosWidgets = ['DearlyTogether', 'DearlyNextDay', 'DearlyNote'];
 
   static const _tiles = String.fromEnvironment('MAP_TILES');
   static const tilesLight = _tiles == '' ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' : _tiles;

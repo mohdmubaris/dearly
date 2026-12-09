@@ -315,7 +315,7 @@ export function mount(host, ctx) {
     const who = person.display_name || person.email;
     const done = await confirmDialog({
       title: `Remove admin access from ${who}?`,
-      body: 'They keep their Dearly account and lose access to this dashboard.',
+      body: 'They keep their Ourly account and lose access to this dashboard.',
       confirmLabel: 'Remove admin',
       tone: 'danger',
       action: () => api.setUserRole(id, 'user'),

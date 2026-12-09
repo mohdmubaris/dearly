@@ -4,10 +4,9 @@ import 'package:provider/provider.dart';
 import '../../core/content.dart';
 import '../../core/models.dart';
 import '../../data/store.dart';
-import '../../ui/glass.dart';
-import '../../ui/motion.dart';
-import '../../ui/parts.dart';
-import '../../ui/theme.dart';
+import '../../ui/anim.dart';
+import '../../ui/kit.dart';
+import '../../ui/style.dart';
 import 'common.dart';
 
 class SyncScreen extends StatefulWidget {
@@ -35,6 +34,9 @@ class SyncScreen extends StatefulWidget {
 }
 
 class _SyncScreenState extends State<SyncScreen> {
+  static const _title = 'Same answer?';
+  static const _intro = 'You both pick this or that, then see if you matched.';
+
   List<int> _picks = [];
   bool _handed = false;
   String? _gameId;
@@ -50,12 +52,7 @@ class _SyncScreenState extends State<SyncScreen> {
     final otherKey = key == 'a1' ? 'a2' : 'a1';
     final other = game.ints(otherKey);
     final done = other.length == total;
-    store.update(game, {
-      key: next,
-      'turn': key == 'a1' ? game.s('p2') : game.s('p1'),
-      if (done) 'status': 'done',
-      if (done) 'winner': 'draw',
-    });
+    store.update(game, {key: next, 'turn': key == 'a1' ? game.s('p2') : game.s('p1'), if (done) 'status': 'done', if (done) 'winner': 'draw'});
     setState(() {
       _picks = [];
       _handed = false;
@@ -72,11 +69,14 @@ class _SyncScreenState extends State<SyncScreen> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    final d = context.d;
     final game = store.activeGame('sync');
     if (game == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => SyncScreen.start(store));
-      return const GamePage(title: 'In sync', child: SizedBox.shrink());
+      return const GamePage(
+        title: _title,
+        intro: _intro,
+        child: Padding(padding: EdgeInsets.only(top: 40), child: Loader()),
+      );
     }
     if (_gameId != game.id) {
       _gameId = game.id;
@@ -101,107 +101,175 @@ class _SyncScreenState extends State<SyncScreen> {
       }
       final percent = total == 0 ? 0 : (same / total * 100).round();
       body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Ring(
-            progress: total == 0 ? 0 : same / total,
-            size: 150,
-            stroke: 13,
+          Panel(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Text('$percent%', style: Fonts.display(size: 46, color: d.ink)),
-                Text('in sync', style: context.tt.bodySmall),
+                Ring(
+                  progress: total == 0 ? 0 : same / total,
+                  size: 136,
+                  stroke: 12,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$percent%', style: context.tt.headlineMedium?.copyWith(height: 1.1)),
+                      Text('matched', style: context.tt.bodySmall),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  percent >= 75
+                      ? 'You think alike'
+                      : percent >= 50
+                      ? 'Pretty close'
+                      : 'Opposites attract',
+                  textAlign: TextAlign.center,
+                  style: context.tt.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text('You picked the same answer $same of $total times.', textAlign: TextAlign.center, style: context.tt.bodySmall),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          Text(
-            percent >= 75
-                ? 'Two hearts, one mind'
-                : percent >= 50
-                ? 'Pretty close'
-                : 'Opposites attract',
-            style: context.tt.titleLarge,
-          ),
-          const SizedBox(height: 18),
-          for (var i = 0; i < total; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Glass(
-                radius: 18,
-                shadow: false,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                borderColor: mine[i] == theirs[i] ? d.primary.withValues(alpha: 0.5) : null,
-                child: Row(
-                  children: [
-                    Expanded(child: _Answer(text: qa[i], me: mine[i] == 0, them: theirs[i] == 0)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Icon(
-                        mine[i] == theirs[i] ? Icons.favorite_rounded : Icons.compare_arrows_rounded,
-                        size: 16,
-                        color: mine[i] == theirs[i] ? d.primary : d.faint,
+          Section(
+            title: 'Your answers',
+            subtitle: 'The photos show who picked what.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 2, bottom: 10),
+                  child: Row(
+                    children: [
+                      const PersonAvatar(me: true, size: 20),
+                      const SizedBox(width: 6),
+                      Text('You', style: context.tt.labelMedium),
+                      const SizedBox(width: 16),
+                      const PersonAvatar(me: false, size: 20),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelMedium),
                       ),
-                    ),
-                    Expanded(child: _Answer(text: qb[i], me: mine[i] == 1, them: theirs[i] == 1, end: true)),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+                RowGroup(
+                  indent: 14,
+                  children: [for (var i = 0; i < total; i++) _ResultRow(a: qa[i], b: i < qb.length ? qb[i] : '', mine: mine[i], theirs: theirs[i], name: name)],
+                ),
+              ],
             ),
-          const SizedBox(height: 16),
-          PrimaryButton(
-            label: 'New round',
-            icon: Icons.refresh_rounded,
-            onPressed: () => SyncScreen.start(store),
-            expand: false,
           ),
+          const SizedBox(height: 20),
+          PrimaryButton(label: 'Play a new round', icon: Icons.refresh_rounded, onPressed: () => SyncScreen.start(store)),
         ],
       );
     } else if (mine.length != total) {
       body = _Questions(
-        who: 'Your pick',
+        who: 'Your turn',
+        help: store.paired ? '$name cannot see your picks until they have answered too.' : 'Pick on your own. Then hand the phone to $name.',
         me: true,
         index: _picks.length,
         a: qa,
         b: qb,
-        onPick: (c) => _pick(store, game, myKey, c),
+        onPick: (choice) => _pick(store, game, myKey, choice),
       );
     } else if (store.paired) {
-      body = Column(
-        children: [
-          const SizedBox(height: 30),
-          const Floaty(child: IconBubble(Icons.hourglass_top_rounded, size: 84)),
-          const SizedBox(height: 20),
-          Text('Your answers are in', style: context.tt.titleLarge),
-          const SizedBox(height: 6),
-          Text('Waiting for $name to answer', style: context.tt.bodyMedium?.copyWith(color: d.muted)),
-        ],
+      body = _Message(
+        icon: Icons.hourglass_top_rounded,
+        title: 'Your answers are in',
+        message: 'Waiting for $name to answer. The results show here as soon as they are done.',
+        footer: const Loader(),
       );
     } else if (!_handed) {
-      body = Column(
-        children: [
-          const SizedBox(height: 30),
-          const Floaty(child: IconBubble(Icons.screen_rotation_alt_rounded, size: 84)),
-          const SizedBox(height: 20),
-          Text('Pass the phone to $name', style: context.tt.titleLarge),
-          const SizedBox(height: 6),
-          Text('No peeking at each other\'s answers', style: context.tt.bodyMedium?.copyWith(color: d.muted)),
-          const SizedBox(height: 22),
-          PrimaryButton(label: 'I am $name', onPressed: () => setState(() => _handed = true), expand: false),
-        ],
+      body = _Message(
+        icon: Icons.screen_rotation_alt_rounded,
+        title: 'Pass the phone to $name',
+        message: 'Your answers are saved. No peeking at each other\'s answers.',
+        footer: PrimaryButton(label: 'Start $name\'s turn', icon: Icons.arrow_forward_rounded, onPressed: () => setState(() => _handed = true)),
       );
     } else {
       body = _Questions(
-        who: '$name\'s pick',
+        who: '$name\'s turn',
+        help: 'Pick on your own. Then you both see the results.',
         me: false,
         index: _picks.length,
         a: qa,
         b: qb,
-        onPick: (c) => _pick(store, game, theirKey, c),
+        onPick: (choice) => _pick(store, game, theirKey, choice),
       );
     }
 
-    return GamePage(title: 'In sync', onNew: () => SyncScreen.start(store), child: body);
+    return GamePage(title: _title, intro: _intro, onNew: () => SyncScreen.start(store), child: body);
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.icon, required this.title, required this.message, required this.footer});
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final Widget footer;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(child: IconSquare(icon, size: 56)),
+        const SizedBox(height: 16),
+        Text(title, textAlign: TextAlign.center, style: context.tt.titleLarge),
+        const SizedBox(height: 6),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: context.tt.bodyMedium?.copyWith(color: context.c.muted),
+        ),
+        const SizedBox(height: 20),
+        Center(child: footer),
+      ],
+    ),
+  );
+}
+
+class _ResultRow extends StatelessWidget {
+  const _ResultRow({required this.a, required this.b, required this.mine, required this.theirs, required this.name});
+
+  final String a;
+  final String b;
+  final int mine;
+  final int theirs;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final match = mine == theirs;
+    final myPick = mine == 0 ? a : b;
+    final theirPick = theirs == 0 ? a : b;
+    return Semantics(
+      label: match ? 'You both picked $myPick' : 'You picked $myPick, $name picked $theirPick',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: _Answer(text: a, me: mine == 0, them: theirs == 0),
+            ),
+            SizedBox(width: 40, child: Icon(match ? Icons.favorite_rounded : Icons.compare_arrows_rounded, size: 18, color: match ? c.accent : c.faint)),
+            Expanded(
+              child: _Answer(text: b, me: mine == 1, them: theirs == 1, end: true),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -221,17 +289,17 @@ class _Answer extends StatelessWidget {
       Text(
         text,
         textAlign: end ? TextAlign.end : TextAlign.start,
-        style: context.tt.labelLarge?.copyWith(fontSize: 14, color: me || them ? null : context.d.faint),
+        style: context.tt.titleSmall?.copyWith(color: me || them ? null : context.c.faint),
       ),
-      const SizedBox(height: 4),
+      const SizedBox(height: 6),
       SizedBox(
-        height: 20,
+        height: 22,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (me) const PersonAvatar(me: true, size: 20),
+            if (me) const PersonAvatar(me: true, size: 22),
             if (me && them) const SizedBox(width: 4),
-            if (them) const PersonAvatar(me: false, size: 20),
+            if (them) const PersonAvatar(me: false, size: 22),
           ],
         ),
       ),
@@ -240,16 +308,10 @@ class _Answer extends StatelessWidget {
 }
 
 class _Questions extends StatelessWidget {
-  const _Questions({
-    required this.who,
-    required this.me,
-    required this.index,
-    required this.a,
-    required this.b,
-    required this.onPick,
-  });
+  const _Questions({required this.who, required this.help, required this.me, required this.index, required this.a, required this.b, required this.onPick});
 
   final String who;
+  final String help;
   final bool me;
   final int index;
   final List<String> a;
@@ -258,51 +320,69 @@ class _Questions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
+    final c = context.c;
+    if (a.isEmpty) return const SizedBox.shrink();
     final i = index.clamp(0, a.length - 1);
-    Widget option(String text, int choice) => Glass(
-      radius: 28,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
+    Widget option(String text, int choice) => Semantics(
+      button: true,
+      label: 'Pick $text',
       onTap: () => onPick(choice),
-      child: Center(
-        child: Text(text, textAlign: TextAlign.center, style: Fonts.display(size: 34, color: d.ink, height: 1.1)),
+      excludeSemantics: true,
+      child: Panel(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+        onTap: () => onPick(choice),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: context.tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
       ),
     );
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PersonAvatar(me: me, size: 30),
-            const SizedBox(width: 10),
-            Text(who, style: context.tt.titleMedium),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            for (var k = 0; k < a.length; k++)
-              Expanded(
-                child: AnimatedContainer(
-                  duration: Motion.medium,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: k <= i ? d.primary : d.line,
-                    borderRadius: BorderRadius.circular(99),
+        Panel(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  PersonAvatar(me: me, size: 32),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(who, style: context.tt.titleMedium),
+                        Text(help, style: context.tt.bodySmall),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
-          ],
+              const SizedBox(height: 14),
+              Text('Question ${i + 1} of ${a.length}', style: context.tt.labelMedium?.copyWith(color: c.muted)),
+              const SizedBox(height: 8),
+              ProgressBar(value: (i + 1) / a.length),
+            ],
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
+        Text(
+          'Which do you prefer?',
+          textAlign: TextAlign.center,
+          style: context.tt.titleMedium?.copyWith(color: c.muted),
+        ),
+        const SizedBox(height: 12),
         AnimatedSwitcher(
           duration: Motion.medium,
           switchInCurve: Motion.curve,
           transitionBuilder: (child, animation) => FadeTransition(
             opacity: animation,
             child: SlideTransition(
-              position: Tween(begin: const Offset(0.08, 0), end: Offset.zero).animate(animation),
+              position: Tween(begin: const Offset(0.06, 0), end: Offset.zero).animate(animation),
               child: child,
             ),
           ),
@@ -312,10 +392,14 @@ class _Questions extends StatelessWidget {
             children: [
               option(a[i], 0),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text('or', textAlign: TextAlign.center, style: context.tt.titleSmall?.copyWith(color: d.faint)),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  'or',
+                  textAlign: TextAlign.center,
+                  style: context.tt.titleSmall?.copyWith(color: c.faint),
+                ),
               ),
-              option(b[i], 1),
+              option(i < b.length ? b[i] : '', 1),
             ],
           ),
         ),

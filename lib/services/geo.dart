@@ -59,7 +59,7 @@ class Geo {
   static Future<dynamic> _get(String base, Map<String, String> query) async {
     final uri = Uri.parse(base).replace(queryParameters: query);
     final res = await http
-        .get(uri, headers: kIsWeb ? _headers : {..._headers, 'User-Agent': 'Dearly/${AppConfig.version}'})
+        .get(uri, headers: kIsWeb ? _headers : {..._headers, 'User-Agent': 'Ourly/${AppConfig.version}'})
         .timeout(const Duration(seconds: 12));
     if (res.statusCode != 200) throw Exception('Request failed (${res.statusCode})');
     return jsonDecode(utf8.decode(res.bodyBytes));
@@ -125,14 +125,12 @@ class Geo {
 
   static Future<Weather?> weather(LatLng at) async {
     try {
-      final json =
-          await _get(AppConfig.weather, {
-                'latitude': at.latitude.toStringAsFixed(3),
-                'longitude': at.longitude.toStringAsFixed(3),
-                'current': 'temperature_2m,weather_code,is_day',
-                'timezone': 'auto',
-              })
-              as Map;
+      final json = await _get(AppConfig.weather, {
+        'latitude': at.latitude.toStringAsFixed(3),
+        'longitude': at.longitude.toStringAsFixed(3),
+        'current': 'temperature_2m,weather_code,is_day',
+        'timezone': 'auto',
+      }) as Map;
       final current = json['current'] as Map;
       return Weather(
         (current['temperature_2m'] as num).toDouble(),
@@ -151,9 +149,7 @@ class Geo {
     double rad(double d) => d * math.pi / 180;
     final dLat = rad(b.latitude - a.latitude);
     final dLng = rad(b.longitude - a.longitude);
-    final h =
-        math.pow(math.sin(dLat / 2), 2) +
-        math.cos(rad(a.latitude)) * math.cos(rad(b.latitude)) * math.pow(math.sin(dLng / 2), 2);
+    final h = math.pow(math.sin(dLat / 2), 2) + math.cos(rad(a.latitude)) * math.cos(rad(b.latitude)) * math.pow(math.sin(dLng / 2), 2);
     return 2 * r * math.asin(math.min(1, math.sqrt(h)));
   }
 }

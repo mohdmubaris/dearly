@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/content.dart';
-import '../../ui/glass.dart';
-import '../../ui/motion.dart';
-import '../../ui/theme.dart';
+import '../../ui/anim.dart';
+import '../../ui/kit.dart';
+import '../../ui/style.dart';
 import '../bucket.dart';
 import '../days.dart';
 import 'common.dart';
@@ -20,16 +21,6 @@ class SpinnerScreen extends StatefulWidget {
 class _SpinnerScreenState extends State<SpinnerScreen> with SingleTickerProviderStateMixin {
   static const _slots = 8;
   static const _all = 'All';
-  static const _icons = [
-    Icons.favorite_rounded,
-    Icons.restaurant_rounded,
-    Icons.movie_rounded,
-    Icons.park_rounded,
-    Icons.music_note_rounded,
-    Icons.local_cafe_rounded,
-    Icons.star_rounded,
-    Icons.card_giftcard_rounded,
-  ];
 
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
   double _from = 0;
@@ -94,22 +85,30 @@ class _SpinnerScreenState extends State<SpinnerScreen> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
-    final tags = [_all, ...{for (final i in Live.ideas) i.tag}];
+    final c = context.c;
+    const title = 'Date idea picker';
+    const intro = 'Spin the wheel to choose what to do. Save the idea you like.';
     if (Live.ideas.isEmpty) {
       return const GamePage(
-        title: 'Date spinner',
-        child: Padding(
-          padding: EdgeInsets.only(top: 30),
-          child: EmptyState(icon: Icons.casino_rounded, title: 'No date ideas yet'),
-        ),
+        title: title,
+        intro: intro,
+        child: EmptyState(icon: Icons.casino_outlined, title: 'No date ideas yet', message: 'Ideas for things to do together show up here. Check back soon.'),
       );
     }
+    final tags = [
+      _all,
+      ...{for (final i in Live.ideas) i.tag},
+    ];
     final picked = _picked;
+    final labels = [for (var i = 0; i < _slots; i++) _ideas.isEmpty ? '' : _ideas[i % _ideas.length].text];
+
     return GamePage(
-      title: 'Date spinner',
+      title: title,
+      intro: intro,
       child: Column(
         children: [
+          Text('Kind of date', style: context.tt.labelMedium?.copyWith(color: c.muted)),
+          const SizedBox(height: 8),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: 8,
@@ -128,9 +127,9 @@ class _SpinnerScreenState extends State<SpinnerScreen> with SingleTickerProvider
                 ),
             ],
           ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 28),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
+            constraints: const BoxConstraints(maxWidth: 330),
             child: AspectRatio(
               aspectRatio: 1,
               child: Stack(
@@ -138,44 +137,27 @@ class _SpinnerScreenState extends State<SpinnerScreen> with SingleTickerProvider
                 alignment: Alignment.center,
                 children: [
                   Positioned.fill(
-                    child: Tap(
-                      onTap: _spin,
-                      radius: 999,
-                      scale: 0.98,
-                      haptic: false,
-                      child: AnimatedBuilder(
-                        animation: _c,
-                        builder: (context, child) => Transform.rotate(
-                          angle: _from + (_to - _from) * Curves.easeOutQuart.transform(_c.value),
-                          child: child,
-                        ),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: d.primary.withValues(alpha: d.dark ? 0.35 : 0.28),
-                                blurRadius: 40,
-                                offset: const Offset(0, 18),
-                                spreadRadius: -10,
-                              ),
-                            ],
-                          ),
+                    child: Semantics(
+                      button: true,
+                      enabled: !_spinning,
+                      label: 'Spin the wheel',
+                      onTap: _spinning ? null : _spin,
+                      excludeSemantics: true,
+                      child: Pressable(
+                        onTap: _spin,
+                        radius: 999,
+                        haptic: false,
+                        child: AnimatedBuilder(
+                          animation: _c,
+                          builder: (context, child) => Transform.rotate(angle: _from + (_to - _from) * Curves.easeOutQuart.transform(_c.value), child: child),
                           child: CustomPaint(
-                            painter: _WheelPainter(_slots, d.primary, d.secondary),
-                            child: Stack(
-                              children: [
-                                for (var i = 0; i < _slots; i++)
-                                  Positioned.fill(
-                                    child: Transform.rotate(
-                                      angle: (i + 0.5) * 2 * math.pi / _slots,
-                                      child: Align(
-                                        alignment: const Alignment(0, -0.7),
-                                        child: Icon(_icons[i % _icons.length], color: Colors.white, size: 26),
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                            size: Size.infinite,
+                            painter: _WheelPainter(
+                              labels: labels,
+                              fills: [c.accent, c.soft, c.sunken],
+                              inks: [c.onAccent, c.ink, c.ink],
+                              rim: c.line,
+                              style: context.tt.labelSmall ?? const TextStyle(),
                             ),
                           ),
                         ),
@@ -184,78 +166,83 @@ class _SpinnerScreenState extends State<SpinnerScreen> with SingleTickerProvider
                   ),
                   IgnorePointer(
                     child: Container(
-                      width: 66,
-                      height: 66,
+                      width: 64,
+                      height: 64,
                       decoration: BoxDecoration(
-                        color: d.bg2,
+                        color: c.surface,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 4),
+                        border: Border.all(color: c.line),
                       ),
-                      child: Beat(child: Icon(Icons.favorite_rounded, color: d.primary, size: 28)),
+                      child: Icon(Icons.favorite_rounded, color: c.accent, size: 26),
                     ),
                   ),
                   Positioned(
-                    top: -12,
+                    top: -10,
                     child: IgnorePointer(
-                      child: CustomPaint(size: const Size(30, 36), painter: _PointerPainter(d.ink, d.bg2)),
+                      child: CustomPaint(size: const Size(28, 32), painter: _PointerPainter(c.ink, c.surface)),
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 24),
           AnimatedSwitcher(
             duration: Motion.medium,
-            switchInCurve: Motion.spring,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(animation), child: child),
-            ),
+            switchInCurve: Motion.curve,
             child: picked == null
-                ? PrimaryButton(
-                    key: const ValueKey('spin'),
-                    label: _spinning ? 'Spinning' : 'Spin',
-                    icon: Icons.casino_rounded,
-                    onPressed: _spinning ? null : _spin,
-                    expand: false,
+                ? Padding(
+                    key: const ValueKey('hint'),
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('Tap the wheel or the button below to spin.', textAlign: TextAlign.center, style: context.tt.bodySmall),
                   )
-                : Glass(
+                : Panel(
                     key: ValueKey(picked.text),
-                    radius: 28,
-                    strong: true,
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                    padding: const EdgeInsets.all(18),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Tag(picked.tag, icon: Icons.auto_awesome_rounded),
-                        const SizedBox(height: 12),
-                        Text(
-                          picked.text,
-                          textAlign: TextAlign.center,
-                          style: Fonts.display(size: 28, color: d.ink, height: 1.15),
-                        ),
-                        const SizedBox(height: 18),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          runSpacing: 8,
+                        Row(
                           children: [
-                            SoftButton(
-                              label: 'Add to bucket list',
-                              icon: Icons.flag_rounded,
-                              onPressed: () => editBucket(context, title: picked.text),
+                            Expanded(
+                              child: Text('The wheel picked', style: context.tt.labelMedium?.copyWith(color: c.muted)),
                             ),
-                            SoftButton(
-                              label: 'Remind us',
-                              icon: Icons.notifications_rounded,
-                              onPressed: () => editReminder(context, title: picked.text),
-                            ),
-                            SoftButton(label: 'Spin again', icon: Icons.refresh_rounded, onPressed: _spin, ghost: true),
+                            TagLabel(picked.tag),
                           ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(picked.text, style: context.tt.titleLarge?.copyWith(fontSize: 20, height: 1.3)),
+                        const SizedBox(height: 16),
+                        PrimaryButton(
+                          label: 'Plan it',
+                          icon: Icons.event_available_rounded,
+                          onPressed: () => editDay(context, type: 'custom', title: picked.text),
+                        ),
+                        const SizedBox(height: 10),
+                        SecondaryButton(
+                          label: 'Add to bucket list',
+                          icon: Icons.flag_outlined,
+                          onPressed: () => editBucket(context, title: picked.text),
+                        ),
+                        const SizedBox(height: 10),
+                        SecondaryButton(
+                          label: 'Set a reminder',
+                          icon: Icons.notifications_none_rounded,
+                          onPressed: () => editReminder(context, title: picked.text),
                         ),
                       ],
                     ),
                   ),
+          ),
+          const SizedBox(height: 16),
+          PrimaryButton(
+            label: _spinning
+                ? 'Spinning'
+                : picked == null
+                ? 'Spin the wheel'
+                : 'Spin again',
+            icon: picked == null ? Icons.casino_outlined : Icons.refresh_rounded,
+            onPressed: _spinning ? null : _spin,
           ),
         ],
       ),
@@ -264,41 +251,66 @@ class _SpinnerScreenState extends State<SpinnerScreen> with SingleTickerProvider
 }
 
 class _WheelPainter extends CustomPainter {
-  _WheelPainter(this.slots, this.a, this.b);
+  _WheelPainter({required this.labels, required this.fills, required this.inks, required this.rim, required this.style});
 
-  final int slots;
-  final Color a;
-  final Color b;
+  final List<String> labels;
+  final List<Color> fills;
+  final List<Color> inks;
+  final Color rim;
+  final TextStyle style;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final slots = labels.length;
+    if (slots == 0) return;
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
     final seg = 2 * math.pi / slots;
     for (var i = 0; i < slots; i++) {
-      final paint = Paint()..color = Color.lerp(a, b, i.isEven ? 0.0 : 0.72)!;
-      canvas.drawArc(rect, -math.pi / 2 + i * seg, seg, true, paint);
+      canvas.drawArc(rect, -math.pi / 2 + i * seg, seg, true, Paint()..color = fills[i % fills.length]);
     }
     final divider = Paint()
-      ..color = Colors.white.withValues(alpha: 0.55)
-      ..strokeWidth = 2;
+      ..color = Colors.white
+      ..strokeWidth = 2.5;
     for (var i = 0; i < slots; i++) {
       final angle = -math.pi / 2 + i * seg;
       canvas.drawLine(center, center + Offset(math.cos(angle), math.sin(angle)) * radius, divider);
     }
     canvas.drawCircle(
       center,
-      radius - 3,
+      radius - 0.5,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..color = Colors.white.withValues(alpha: 0.9),
+        ..strokeWidth = 1
+        ..color = rim,
     );
+    final inner = radius * 0.3;
+    final outer = radius * 0.9;
+    final width = outer - inner;
+    for (var i = 0; i < slots; i++) {
+      final text = TextPainter(
+        text: TextSpan(
+          text: labels[i],
+          style: style.copyWith(color: inks[i % inks.length], fontSize: radius * 0.074, height: 1.15, letterSpacing: 0),
+        ),
+        textAlign: TextAlign.end,
+        textDirection: TextDirection.ltr,
+        maxLines: 2,
+        ellipsis: '…',
+      )..layout(minWidth: width, maxWidth: width);
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(-math.pi / 2 + (i + 0.5) * seg);
+      text.paint(canvas, Offset(inner, -text.height / 2));
+      canvas.restore();
+      text.dispose();
+    }
   }
 
   @override
-  bool shouldRepaint(_WheelPainter old) => old.a != a || old.b != b || old.slots != slots;
+  bool shouldRepaint(_WheelPainter old) =>
+      !listEquals(old.labels, labels) || !listEquals(old.fills, fills) || !listEquals(old.inks, inks) || old.rim != rim || old.style != style;
 }
 
 class _PointerPainter extends CustomPainter {
@@ -316,7 +328,6 @@ class _PointerPainter extends CustomPainter {
       ..lineTo(size.width * 0.72, 0)
       ..quadraticBezierTo(size.width, 0, size.width * 0.94, size.height * 0.28)
       ..close();
-    canvas.drawShadow(path, Colors.black, 4, true);
     canvas.drawPath(path, Paint()..color = fill);
     canvas.drawPath(
       path,

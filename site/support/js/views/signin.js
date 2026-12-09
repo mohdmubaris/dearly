@@ -4,7 +4,7 @@ import { icon } from '../icons.js';
 
 let serial = 0;
 
-export function signInCard(ctx, { title, text = 'Use the same email and password as the Dearly app.' }) {
+export function signInCard(ctx, { title, text = 'Use the same email and password as the Ourly app.' }) {
   serial += 1;
   const id = `signin-${serial}`;
   const node = make(html`
@@ -31,7 +31,7 @@ export function signInCard(ctx, { title, text = 'Use the same email and password
       </form>
       <div class="notes">
         <p class="note">${icon('lock', 15)}<span>Forgot your password? Reset it in the app, then sign in here.</span></p>
-        <p class="note">${icon('heart', 15)}<span>New to Dearly? <a class="text-link" href="../app/">Create your account in the app</a>.</span></p>
+        <p class="note">${icon('heart', 15)}<span>New to Ourly? <a class="text-link" href="../app/">Create your account in the app</a>.</span></p>
       </div>
     </section>`);
 

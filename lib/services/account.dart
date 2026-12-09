@@ -6,6 +6,8 @@ import '../data/demo.dart';
 import '../data/store.dart';
 import 'cloud.dart';
 import 'media.dart';
+import 'push.dart';
+import 'social.dart';
 
 class Account {
   Account(this.store, this.cloud, this.media);
@@ -15,6 +17,7 @@ class Account {
   final Media media;
 
   static const verify = 'verify';
+  static const cancelled = Social.cancelled;
 
   bool get cloudMode => AppConfig.cloud;
 
@@ -72,6 +75,14 @@ class Account {
     await store.useAccount(id);
     store.update(store.profile, {'name': name.trim()});
     return null;
+  }
+
+  Future<String?> socialSignIn(SocialProvider provider) async {
+    try {
+      return await Social.signIn(provider);
+    } catch (e) {
+      return Cloud.friendly(e);
+    }
   }
 
   Future<String?> confirm(String email, String code) async {
@@ -164,6 +175,9 @@ class Account {
       return;
     }
     if (cloudMode && cloud.signedIn) {
+      try {
+        await Push.instance.forget();
+      } catch (_) {}
       await cloud.signOut();
       return;
     }

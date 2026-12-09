@@ -4,89 +4,127 @@ import 'package:provider/provider.dart';
 import '../core/dates.dart';
 import '../data/store.dart';
 import '../services/desktop.dart';
-import '../ui/glass.dart';
-import '../ui/motion.dart';
-import '../ui/parts.dart';
-import '../ui/theme.dart';
+import '../ui/anim.dart';
+import '../ui/kit.dart';
+import '../ui/style.dart';
+import '../ui/art.dart';
 
 class MiniCard extends StatelessWidget {
   const MiniCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
+    final c = context.c;
     final store = context.watch<Store>();
     final days = store.daysTogether;
     final next = store.nextDay;
     final note = store.pinnedNote;
-    return Scaffold(
-      body: AppBackground(
-        child: SafeArea(
+    final me = store.myFirst.isEmpty ? 'You' : store.myFirst;
+    return Backdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
-                    const PersonAvatar(me: true, size: 34),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Beat(child: Icon(Icons.favorite_rounded, size: 16, color: d.primary)),
+                    const SizedBox(
+                      width: 54,
+                      height: 32,
+                      child: Stack(
+                        children: [
+                          Positioned(left: 0, child: PersonAvatar(me: true, size: 32)),
+                          Positioned(right: 0, child: PersonAvatar(me: false, size: 32)),
+                        ],
+                      ),
                     ),
-                    const PersonAvatar(me: false, size: 34),
-                    const Spacer(),
-                    IconBtn(
-                      icon: Icons.open_in_full_rounded,
-                      tooltip: 'Open Dearly',
-                      size: 36,
-                      onTap: () => Desktop.setMini(false),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text('$me and ${store.partnerFirst}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
                     ),
+                    const SizedBox(width: 8),
+                    RoundButton(icon: Icons.open_in_full_rounded, tooltip: 'Open Ourly', size: 36, onTap: () => Desktop.setMini(false)),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Expanded(
-                  child: Glass(
-                    radius: 26,
-                    gradient: d.gradient,
-                    borderColor: Colors.transparent,
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (days == null)
-                          const Icon(Icons.favorite_rounded, color: Colors.white, size: 44)
-                        else
-                          FittedBox(
-                            child: CountUp(value: days, style: Fonts.display(size: 76, color: Colors.white)),
+                  child: Panel(
+                    padding: const EdgeInsets.all(16),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Pulse(
+                            child: Icon(Icons.favorite_rounded, color: c.accent, size: days == null ? 36 : 22),
                           ),
-                        Text(
-                          days == null ? '${store.myFirst} & ${store.partnerFirst}' : 'days together',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          if (days == null) ...[
+                            Text('Days together', textAlign: TextAlign.center, style: context.tt.titleMedium),
+                            const SizedBox(height: 2),
+                            Text('Add the date you got together in Ourly to start counting.', textAlign: TextAlign.center, style: context.tt.bodySmall),
+                          ] else ...[
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: CountUp(
+                                  value: days,
+                                  style: context.tt.headlineLarge?.copyWith(fontSize: 60, height: 1, letterSpacing: -2, color: c.accent),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(days == 1 ? 'day together' : 'days together', style: context.tt.labelLarge?.copyWith(color: c.muted)),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
                 if (next != null) ...[
                   const SizedBox(height: 10),
-                  Tile(
-                    title: next.title,
-                    subtitle: '${inDays(next.daysLeft)} · ${shortDate(next.date)}',
-                    leading: const IconBubble(Icons.event_rounded, size: 38),
-                    padding: const EdgeInsets.all(11),
+                  Panel(
+                    padding: const EdgeInsets.all(12),
+                    radius: 16,
+                    child: Row(
+                      children: [
+                        const IconSquare(Icons.event_outlined, size: 34),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(next.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                              Text(
+                                '${inDays(next.daysLeft)}, ${shortDate(next.date)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.tt.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
                 if (note != null) ...[
                   const SizedBox(height: 10),
-                  Glass(
-                    radius: 20,
-                    padding: const EdgeInsets.all(13),
-                    child: Text(
-                      note.text,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.tt.bodyMedium?.copyWith(fontStyle: FontStyle.italic),
+                  Panel(
+                    padding: const EdgeInsets.all(12),
+                    radius: 16,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.format_quote_rounded, size: 20, color: c.accent),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(note.text, maxLines: 3, overflow: TextOverflow.ellipsis, style: context.tt.bodyMedium),
+                        ),
+                      ],
                     ),
                   ),
                 ],

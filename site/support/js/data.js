@@ -2,7 +2,7 @@ import { HELP_ARTICLES } from '../../manage/js/seed.js';
 import { sortArticles } from './articles.js';
 import { emptyNotices } from './util.js';
 
-const OFFLINE = 'We cannot reach Dearly right now. Check your connection, then reload this page.';
+const OFFLINE = 'We cannot reach Ourly right now. Check your connection, then reload this page.';
 
 function createOffline() {
   const fail = async () => {

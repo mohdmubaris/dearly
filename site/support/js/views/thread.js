@@ -82,7 +82,7 @@ export function mountThread(root, ctx, route) {
 
   function messageItem(message, fresh) {
     const mine = !message.from_admin;
-    const who = mine ? 'You' : 'Dearly team';
+    const who = mine ? 'You' : 'Ourly team';
     const time = fmtTime(message.created_at);
     const files = Array.isArray(message.attachments) ? message.attachments.length : 0;
     return html`
@@ -221,7 +221,7 @@ export function mountThread(root, ctx, route) {
         form.querySelector('[data-hint]').textContent = hint();
       }
     }
-    document.title = `${ticket.subject || 'Request'} · Dearly`;
+    document.title = `${ticket.subject || 'Request'} · Ourly`;
   }
 
   function renderAll(messages) {
@@ -254,7 +254,7 @@ export function mountThread(root, ctx, route) {
         <div data-composer>${composer()}</div>
       </section>`);
     wireComposer();
-    document.title = `${ticket.subject || 'Request'} · Dearly`;
+    document.title = `${ticket.subject || 'Request'} · Ourly`;
   }
 
   function notFound() {

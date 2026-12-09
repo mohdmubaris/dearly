@@ -136,11 +136,11 @@ export const ACTION_TONE = {
 export const SAVED_REPLIES = [
   {
     title: 'Pairing steps',
-    body: 'Hi {name},\n\nTo connect with your partner, open Settings, then Partner, and share your 6-character code. Your partner opens Dearly, chooses Join with a code and types it in. Everything you both added before pairing is kept.\n\nTell us if the code is not accepted and we will take a closer look.',
+    body: 'Hi {name},\n\nTo connect with your partner, open Settings, go to Your partner and share your 6-character code. Your partner opens Ourly, goes to the same place, taps the button to enter your code and types it in. Everything you both added before pairing is kept.\n\nTell us if the code is not accepted and we will take a closer look.',
   },
   {
     title: 'Reminders not arriving',
-    body: 'Hi {name},\n\nPlease check that notifications are allowed for Dearly in your device settings. On Android 12 and later, also allow Alarms and reminders. Reminders are scheduled on each device, so open the app once on every device you use.\n\nDid that bring them back?',
+    body: 'Hi {name},\n\nPlease check that notifications are allowed for Ourly in your device settings. On Android 12 and later, also allow Alarms and reminders. Reminders are scheduled on each device, so open the app once on every device you use.\n\nDid that bring them back?',
   },
   {
     title: 'Password reset',

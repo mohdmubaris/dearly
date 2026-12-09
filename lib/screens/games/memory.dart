@@ -1,14 +1,13 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/models.dart';
 import '../../data/store.dart';
-import '../../ui/glass.dart';
-import '../../ui/motion.dart';
-import '../../ui/theme.dart';
+import '../../ui/anim.dart';
+import '../../ui/kit.dart';
+import '../../ui/style.dart';
 import 'common.dart';
 
 class MemoryScreen extends StatefulWidget {
@@ -51,6 +50,10 @@ class MemoryScreen extends StatefulWidget {
 }
 
 class _MemoryScreenState extends State<MemoryScreen> {
+  static const _title = 'Memory match';
+  static const _intro = 'Turn over two cards on your turn. Find a pair to score a point and go again.';
+  static const _names = ['Heart', 'Star', 'Flower', 'Cake', 'Music note', 'Plane', 'Paw', 'Sun'];
+
   Timer? _pending;
 
   @override
@@ -97,13 +100,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
       final s2 = key == 's2' ? score : game.i('s2');
       winner = s1 == s2 ? 'draw' : (s1 > s2 ? game.s('p1') : game.s('p2'));
     }
-    store.update(game, {
-      'found': all,
-      'flip': <int>[],
-      key: score,
-      if (done) 'status': 'done',
-      if (done) 'winner': winner,
-    });
+    store.update(game, {'found': all, 'flip': <int>[], key: score, if (done) 'status': 'done', if (done) 'winner': winner});
     Haptic.success();
     if (done) Celebrate.hearts(context, count: 22);
   }
@@ -114,7 +111,11 @@ class _MemoryScreenState extends State<MemoryScreen> {
     final game = store.activeGame('memory');
     if (game == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => MemoryScreen.start(store));
-      return const GamePage(title: 'Memory match', child: SizedBox.shrink());
+      return const GamePage(
+        title: _title,
+        intro: _intro,
+        child: Padding(padding: EdgeInsets.only(top: 40), child: Loader()),
+      );
     }
     final order = game.ints('order');
     final found = game.ints('found');
@@ -124,44 +125,60 @@ class _MemoryScreenState extends State<MemoryScreen> {
     }
     final mine = game.s('p1') == store.me ? game.i('s1') : game.i('s2');
     final theirs = game.s('p1') == store.me ? game.i('s2') : game.i('s1');
+    final playing = game.s('status') == 'playing';
+    const across = 4;
+    final down = (order.length + across - 1) ~/ across;
+
+    Widget card(int i) {
+      final kind = order[i] % MemoryScreen.icons.length;
+      final up = found.contains(i) || flip.contains(i);
+      return _Card(
+        icon: MemoryScreen.icons[kind],
+        label: up ? 'Card ${i + 1}, ${_names[kind]}${found.contains(i) ? ', matched' : ''}' : 'Card ${i + 1}, face down',
+        up: up,
+        found: found.contains(i),
+        onTap: () => _tap(store, game, i),
+      );
+    }
+
     return GamePage(
-      title: 'Memory match',
+      title: _title,
+      intro: _intro,
       onNew: () => MemoryScreen.start(store),
       child: Column(
         children: [
           TurnBar(store: store, game: game),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           ScoreRow(store: store, mine: mine, theirs: theirs),
           const SizedBox(height: 18),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: GridView.count(
-                crossAxisCount: 4,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  for (var i = 0; i < order.length; i++)
-                    _Card(
-                      icon: MemoryScreen.icons[order[i] % MemoryScreen.icons.length],
-                      up: found.contains(i) || flip.contains(i),
-                      found: found.contains(i),
-                      onTap: () => _tap(store, game, i),
-                    ),
-                ],
+          if (down > 0)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: AspectRatio(
+                aspectRatio: across / down,
+                child: Column(
+                  children: [
+                    for (var r = 0; r < down; r++) ...[
+                      if (r > 0) const SizedBox(height: 10),
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var col = 0; col < across; col++) ...[
+                              if (col > 0) const SizedBox(width: 10),
+                              Expanded(child: r * across + col < order.length ? card(r * across + col) : const SizedBox.shrink()),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
-          ),
-          if (game.s('status') != 'playing') ...[
+          if (!playing) ...[
             const SizedBox(height: 24),
-            PrimaryButton(
-              label: 'Play again',
-              icon: Icons.refresh_rounded,
-              onPressed: () => MemoryScreen.start(store),
-              expand: false,
-            ),
+            PrimaryButton(label: 'Play again', icon: Icons.refresh_rounded, onPressed: () => MemoryScreen.start(store), expand: false),
           ],
         ],
       ),
@@ -170,54 +187,56 @@ class _MemoryScreenState extends State<MemoryScreen> {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.icon, required this.up, required this.found, required this.onTap});
+  const _Card({required this.icon, required this.label, required this.up, required this.found, required this.onTap});
 
   final IconData icon;
+  final String label;
   final bool up;
   final bool found;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
-    final back = Container(
-      decoration: BoxDecoration(gradient: d.gradient, borderRadius: BorderRadius.circular(18)),
-      child: Icon(Icons.favorite_rounded, color: Colors.white.withValues(alpha: 0.5), size: 22),
-    );
-    final front = AnimatedOpacity(
-      duration: Motion.medium,
-      opacity: found ? 0.55 : 1,
-      child: Container(
-        decoration: BoxDecoration(
-          color: d.glassStrong,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: found ? d.primary : d.stroke, width: found ? 2 : 1),
-        ),
-        child: Icon(icon, color: d.primary, size: 34),
-      ),
-    );
-    return Tap(
-      onTap: onTap,
-      radius: 18,
-      scale: 0.94,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: up ? 1 : 0),
-        duration: Motion.off(context) ? Duration.zero : const Duration(milliseconds: 340),
-        curve: Curves.easeInOut,
-        builder: (context, v, _) {
-          if (v <= 0.001) return back;
-          if (v >= 0.999) return front;
-          final showFront = v > 0.5;
-          return Transform(
+    final c = context.c;
+    final radius = BorderRadius.circular(16);
+    final Widget face = up
+        ? Container(
+            key: const ValueKey('up'),
             alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0016)
-              ..rotateY(v * math.pi),
-            child: showFront
-                ? Transform(alignment: Alignment.center, transform: Matrix4.rotationY(math.pi), child: front)
-                : back,
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: radius,
+              border: Border.all(color: found ? c.accent : c.line, width: found ? 2 : 1),
+            ),
+            child: Icon(icon, color: c.accent, size: 32),
+          )
+        : Container(
+            key: const ValueKey('down'),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.soft,
+              borderRadius: radius,
+              border: Border.all(color: c.accent.withValues(alpha: 0.2)),
+            ),
+            child: Icon(Icons.favorite_rounded, color: c.accent.withValues(alpha: 0.45), size: 22),
           );
-        },
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        radius: 16,
+        haptic: false,
+        child: AnimatedOpacity(
+          duration: Motion.medium,
+          opacity: found ? 0.55 : 1,
+          child: AnimatedSwitcher(
+            duration: Motion.off(context) ? Duration.zero : Motion.medium,
+            layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
+            child: face,
+          ),
+        ),
       ),
     );
   }

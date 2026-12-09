@@ -2,7 +2,8 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    tools:ignore="HardcodedText">
 
     <ImageView
         android:layout_width="match_parent"
@@ -31,73 +32,80 @@
             android:orientation="horizontal">
 
             <TextView
+                style="@style/WidgetText"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
                 android:maxLines="1"
-                android:shadowColor="#33000000"
-                android:shadowDy="1"
-                android:shadowRadius="3"
-                android:text="Sam &amp; Alex"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                tools:ignore="HardcodedText" />
+                android:text="Sam &amp; Maya"
+                android:textColor="#E6FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:layout_marginStart="8dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_stat_dearly" />
+                android:src="@drawable/ic_widget_heart" />
         </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:autoSizeMaxTextSize="64sp"
-            android:autoSizeMinTextSize="18sp"
+            android:autoSizeMaxTextSize="72sp"
+            android:autoSizeMinTextSize="20sp"
             android:autoSizeTextType="uniform"
             android:fontFamily="serif"
             android:gravity="bottom|start"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:shadowColor="#33000000"
-            android:shadowDy="1"
-            android:shadowRadius="3"
-            android:text="412"
+            android:text="1,412"
             android:textColor="#FFFFFF"
-            android:textSize="34sp"
-            tools:ignore="HardcodedText" />
+            android:textSize="40sp"
+            android:textStyle="bold" />
 
         <TextView
+            style="@style/WidgetText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
             android:maxLines="1"
-            android:shadowColor="#33000000"
-            android:shadowDy="1"
-            android:shadowRadius="3"
             android:text="days together"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
-            android:textStyle="bold"
-            tools:ignore="HardcodedText" />
+            android:textStyle="bold" />
 
         <TextView
+            style="@style/WidgetText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:ellipsize="end"
             android:maxLines="1"
-            android:shadowColor="#33000000"
-            android:shadowDy="1"
-            android:shadowRadius="3"
-            android:text="Since 14 Feb 2025"
-            android:textColor="#E6FFFFFF"
-            android:textSize="11sp"
-            tools:ignore="HardcodedText" />
+            android:text="Since 14 February 2023"
+            android:textColor="#D9FFFFFF"
+            android:textSize="11sp" />
+
+        <ProgressBar
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="9dp"
+            android:indeterminate="false"
+            android:max="100"
+            android:maxHeight="4dp"
+            android:minHeight="4dp"
+            android:progress="80"
+            android:progressDrawable="@drawable/widget_progress" />
+
+        <TextView
+            style="@style/WidgetText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:maxLines="1"
+            android:text="72 days to 4 years"
+            android:textColor="#CCFFFFFF"
+            android:textSize="10sp" />
     </LinearLayout>
 </FrameLayout>

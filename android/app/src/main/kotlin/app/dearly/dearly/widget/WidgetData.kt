@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.graphics.Color
 import android.net.Uri
 import app.dearly.dearly.MainActivity
+import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 
@@ -18,7 +19,12 @@ object WidgetData {
     fun text(prefs: SharedPreferences, key: String): String =
         runCatching { prefs.getString(key, null) }.getOrNull()?.trim().orEmpty()
 
-    fun started(prefs: SharedPreferences): Boolean = text(prefs, "names").isNotEmpty()
+    fun number(prefs: SharedPreferences, key: String): Int = text(prefs, key).toIntOrNull() ?: 0
+
+    fun started(prefs: SharedPreferences): Boolean {
+        val ready = text(prefs, "ready")
+        return if (ready.isNotEmpty()) ready == "1" else text(prefs, "names").isNotEmpty()
+    }
 
     fun color(hex: String, fallback: Int): Int =
         if (hex.isEmpty()) fallback else runCatching { Color.parseColor(hex) }.getOrDefault(fallback)
@@ -30,6 +36,22 @@ object WidgetData {
         return color(text(prefs, "accent2"), fallback)
     }
 
+    fun blend(from: Int, to: Int, amount: Float): Int {
+        val t = amount.coerceIn(0f, 1f)
+        fun mix(a: Int, b: Int): Int = (a + (b - a) * t).toInt().coerceIn(0, 255)
+        return Color.argb(
+            mix(Color.alpha(from), Color.alpha(to)),
+            mix(Color.red(from), Color.red(to)),
+            mix(Color.green(from), Color.green(to)),
+            mix(Color.blue(from), Color.blue(to)),
+        )
+    }
+
+    fun soft(color: Int): Int = blend(color, Color.WHITE, 0.35f)
+
     fun openApp(context: Context, path: String): PendingIntent =
         HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, Uri.parse("dearly://$path"))
+
+    fun sendLove(context: Context, type: String): PendingIntent =
+        HomeWidgetBackgroundIntent.getBroadcast(context, Uri.parse("dearly://love?type=$type"))
 }

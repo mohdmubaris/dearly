@@ -4,56 +4,69 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Dearly. Everything about the one you love, in one private space for two.">
+  <meta name="description" content="Ourly. Everything about the one you love, in one private space for two.">
   <meta name="theme-color" content="#FFF6F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#140F13" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Dearly">
+  <meta name="apple-mobile-web-app-title" content="Ourly">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
-  <title>Dearly</title>
+  <title>Ourly</title>
+  <script>
+    (function () {
+      try {
+        var v = (localStorage.getItem('ourly-look') || '').split(' ');
+        if (v.length !== 5) return;
+        var r = document.documentElement;
+        r.style.setProperty('--a', v[0]);
+        r.style.setProperty('--b', v[1]);
+        r.style.setProperty('--bg-light', v[2]);
+        r.style.setProperty('--bg-dark', v[3]);
+        if (v[4] === 'light' || v[4] === 'dark') r.setAttribute('data-mode', v[4]);
+      } catch (e) {}
+    })();
+  </script>
   <style>
-    html, body { height: 100%; margin: 0; background: #FFF6F7; }
+    :root {
+      --a: #E8365D; --b: #FF8F70; --bg-light: #FFF6F7; --bg-dark: #140F13;
+      --bg: var(--bg-light); --ink: #1F1A1D; --glow-a: 20%; --glow-b: 22%;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-mode=light]) { --bg: var(--bg-dark); --ink: #F7F2F5; --glow-a: 28%; --glow-b: 16%; }
+    }
+    :root[data-mode=dark] { --bg: var(--bg-dark); --ink: #F7F2F5; --glow-a: 28%; --glow-b: 16%; }
+    html, body { height: 100%; margin: 0; background: var(--bg); }
     #boot {
       position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
       background:
-        radial-gradient(60% 50% at 20% 15%, rgba(232, 54, 93, .20), transparent 70%),
-        radial-gradient(55% 45% at 85% 85%, rgba(255, 143, 112, .22), transparent 70%),
-        #FFF6F7;
-      color: #1F1A1D; font-family: Georgia, 'Times New Roman', serif;
+        radial-gradient(60% 50% at 20% 15%, color-mix(in srgb, var(--a) var(--glow-a), transparent), transparent 70%),
+        radial-gradient(55% 45% at 85% 85%, color-mix(in srgb, var(--b) var(--glow-b), transparent), transparent 70%),
+        var(--bg);
+      color: var(--ink); font-family: Georgia, 'Times New Roman', serif;
       transition: opacity .45s ease, visibility .45s ease;
     }
     #boot.done { opacity: 0; visibility: hidden; }
     #boot .inner { display: grid; justify-items: center; gap: 18px; }
     #boot svg { width: 104px; height: 92px; overflow: visible; }
+    #boot svg g { fill: var(--a); }
     #boot .a, #boot .b { transform-box: fill-box; transform-origin: center; animation: beat 1.3s ease-in-out infinite; }
     #boot .a { animation-delay: .18s; }
     #boot .name { font-size: 44px; letter-spacing: -.5px; line-height: 1; }
     #boot .dots { display: flex; gap: 8px; }
-    #boot .dots i { width: 8px; height: 8px; border-radius: 50%; background: #E8365D; animation: hop .9s ease-in-out infinite; }
+    #boot .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--a); animation: hop .9s ease-in-out infinite; }
     #boot .dots i:nth-child(2) { animation-delay: .15s; }
     #boot .dots i:nth-child(3) { animation-delay: .3s; }
     @keyframes beat { 0%, 28%, 100% { transform: scale(1); } 14% { transform: scale(1.16); } 42% { transform: scale(1.08); } }
     @keyframes hop { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-7px); opacity: 1; } }
-    @media (prefers-color-scheme: dark) {
-      html, body { background: #140F13; }
-      #boot {
-        background:
-          radial-gradient(60% 50% at 20% 15%, rgba(232, 54, 93, .28), transparent 70%),
-          radial-gradient(55% 45% at 85% 85%, rgba(255, 143, 112, .16), transparent 70%),
-          #140F13;
-        color: #F7F2F5;
-      }
-    }
     @media (prefers-reduced-motion: reduce) {
       #boot .a, #boot .b, #boot .dots i { animation: none; }
     }
   </style>
 </head>
 <body>
-  <div id="boot" role="status" aria-label="Loading Dearly">
+  <div id="boot" role="status" aria-label="Loading Ourly">
     <div class="inner">
       <svg viewBox="150 205 720 633" aria-hidden="true">
         <g fill="#E8365D">
@@ -61,11 +74,28 @@
           <path class="b" transform="translate(138 242.8) scale(26)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
         </g>
       </svg>
-      <div class="name">Dearly</div>
+      <div class="name">Ourly</div>
       <div class="dots"><i></i><i></i><i></i></div>
     </div>
   </div>
   <script>
+    (function () {
+      var ua = navigator.userAgent || '';
+      var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!ios || !window.MutationObserver) return;
+      var hold = function () {
+        var metas = document.head.querySelectorAll('meta[name="viewport"]');
+        for (var i = 0; i < metas.length; i++) {
+          var m = metas[i];
+          var now = m.getAttribute('content') || '';
+          var fit = now.match(/viewport-fit=\w+/);
+          var want = 'width=device-width, initial-scale=1.0, maximum-scale=1.0' + (fit ? ', ' + fit[0] : '');
+          if (now !== want) m.setAttribute('content', want);
+        }
+      };
+      new MutationObserver(hold).observe(document.head, { childList: true });
+      hold();
+    })();
     window.addEventListener('flutter-first-frame', function () {
       var boot = document.getElementById('boot');
       if (!boot) return;

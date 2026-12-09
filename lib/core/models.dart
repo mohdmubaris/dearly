@@ -15,6 +15,16 @@ class Kind {
   static const answer = 'answer';
   static const game = 'game';
   static const doodle = 'doodle';
+  static const message = 'message';
+  static const touch = 'touch';
+  static const track = 'track';
+  static const playlist = 'playlist';
+  static const listen = 'listen';
+  static const goal = 'goal';
+  static const vision = 'vision';
+  static const care = 'care';
+  static const comfort = 'comfort';
+  static const appreciation = 'appreciation';
 }
 
 class Item {
@@ -160,7 +170,7 @@ const factCategories = [
   Choice('flowers', 'Flowers', Icons.local_florist_rounded, 'White tulips'),
   Choice('music', 'Music', Icons.music_note_rounded, 'That song from our trip'),
   Choice('movies', 'Films and shows', Icons.movie_rounded, 'About Time'),
-  Choice('gifts', 'Gift ideas', Icons.card_giftcard_rounded, 'The necklace she pointed at'),
+  Choice('gifts', 'Gift ideas', Icons.card_giftcard_rounded, 'The necklace from the market'),
   Choice('dislikes', 'Does not like', Icons.block_rounded, 'Coriander'),
   Choice('allergies', 'Allergies', Icons.health_and_safety_rounded, 'Peanuts'),
   Choice('love', 'Love language', Icons.volunteer_activism_rounded, 'Quality time'),
@@ -170,10 +180,30 @@ const factCategories = [
 const swatchCategories = {'colors', 'style'};
 
 const swatches = <int>[
-  0xFFE8365D, 0xFFF06292, 0xFFF8BBD0, 0xFFB4307C, 0xFF8B5CF6, 0xFFC5B3F5,
-  0xFF2F7BF6, 0xFF90CAF9, 0xFF29C5E6, 0xFF0FA37F, 0xFFA5D6A7, 0xFF6B8E23,
-  0xFFFFC83D, 0xFFFFB074, 0xFFF2622E, 0xFFC0392B, 0xFF8D6E63, 0xFFD7CCC8,
-  0xFFFFFFFF, 0xFFF5F0E6, 0xFF9E9E9E, 0xFF424242, 0xFF111111, 0xFF0B2545,
+  0xFFE8365D,
+  0xFFF06292,
+  0xFFF8BBD0,
+  0xFFB4307C,
+  0xFF8B5CF6,
+  0xFFC5B3F5,
+  0xFF2F7BF6,
+  0xFF90CAF9,
+  0xFF29C5E6,
+  0xFF0FA37F,
+  0xFFA5D6A7,
+  0xFF6B8E23,
+  0xFFFFC83D,
+  0xFFFFB074,
+  0xFFF2622E,
+  0xFFC0392B,
+  0xFF8D6E63,
+  0xFFD7CCC8,
+  0xFFFFFFFF,
+  0xFFF5F0E6,
+  0xFF9E9E9E,
+  0xFF424242,
+  0xFF111111,
+  0xFF0B2545,
 ];
 
 const dayTypes = [
@@ -203,9 +233,9 @@ const bucketCategories = [
 ];
 
 const placeTypes = [
-  Choice('memory', 'Memory', Icons.favorite_rounded),
+  Choice('memory', 'Been there', Icons.favorite_rounded),
   Choice('favourite', 'Favourite', Icons.star_rounded),
-  Choice('wish', 'Wish list', Icons.flag_rounded),
+  Choice('wish', 'Want to go', Icons.flag_rounded),
 ];
 
 const moods = [
@@ -239,13 +269,13 @@ const pings = [
 ];
 
 const games = [
-  Choice('tictac', 'Tic-tac-hearts', Icons.grid_3x3_rounded, 'Three in a row wins'),
-  Choice('four', 'Four in a row', Icons.view_week_rounded, 'Drop and connect four'),
-  Choice('memory', 'Memory match', Icons.style_rounded, 'Find the pairs'),
-  Choice('sync', 'In sync', Icons.join_inner_rounded, 'This or that, answered apart'),
-  Choice('quiz', 'Know me', Icons.psychology_rounded, 'A quiz made from your notes'),
-  Choice('slide', 'Slide puzzle', Icons.extension_rounded, 'Rebuild a photo of you two'),
-  Choice('cards', 'Talk cards', Icons.forum_rounded, 'Questions worth asking'),
-  Choice('spinner', 'Date spinner', Icons.casino_rounded, 'Let the wheel pick tonight'),
-  Choice('doodle', 'Doodle', Icons.draw_rounded, 'Draw something for them'),
+  Choice('tictac', 'Tic-tac-hearts', Icons.grid_3x3_rounded, 'Get three hearts in a row to win'),
+  Choice('four', 'Four in a row', Icons.view_week_rounded, 'Drop pieces and line up four'),
+  Choice('memory', 'Memory match', Icons.style_rounded, 'Turn cards over and find the pairs'),
+  Choice('sync', 'Same answer?', Icons.join_inner_rounded, 'Both pick this or that, then see if you match'),
+  Choice('quiz', 'Know me quiz', Icons.psychology_rounded, 'Questions made from what you have noted'),
+  Choice('slide', 'Photo puzzle', Icons.extension_rounded, 'Slide the pieces to rebuild your photo'),
+  Choice('cards', 'Questions to ask', Icons.forum_rounded, 'Cards with good things to talk about'),
+  Choice('spinner', 'Date idea picker', Icons.casino_rounded, 'Spin a wheel to choose what to do'),
+  Choice('doodle', 'Draw and send', Icons.draw_rounded, 'Draw something and send it'),
 ];

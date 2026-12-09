@@ -8,6 +8,7 @@ import '../core/content.dart';
 import '../core/dates.dart';
 import '../core/models.dart';
 import '../core/secure.dart';
+import 'dreams.dart';
 
 class Upcoming {
   Upcoming({required this.title, required this.date, required this.type, this.item, this.milestone = false});
@@ -73,15 +74,7 @@ class Store extends ChangeNotifier {
     _me = id;
     await _meta.put('session', id);
     if (_items[id] == null) {
-      _put(Item(
-        id: id,
-        kind: Kind.profile,
-        data: {'name': ''},
-        author: id,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-        dirty: true,
-      ));
+      _put(Item(id: id, kind: Kind.profile, data: {'name': ''}, author: id, createdAt: DateTime.now(), updatedAt: DateTime.now(), dirty: true));
     }
     vaultOpen = false;
     locked = hasPasscode && lockOnOpen;
@@ -131,11 +124,18 @@ class Store extends ChangeNotifier {
     if (notify) notifyListeners();
   }
 
-  ThemeMode get themeMode => switch (_meta.get('themeMode')) {
+  static ThemeMode modeOf(Object? value) => switch (value) {
     'light' => ThemeMode.light,
     'dark' => ThemeMode.dark,
     _ => ThemeMode.system,
   };
+
+  static Future<(String, ThemeMode)> look() async {
+    final meta = await Hive.openBox<dynamic>('meta');
+    return ((meta.get('lookAccent') ?? meta.get('accent')) as String? ?? 'rose', modeOf(meta.get('themeMode')));
+  }
+
+  ThemeMode get themeMode => modeOf(_meta.get('themeMode'));
 
   set themeMode(ThemeMode mode) {
     _meta.put('themeMode', mode.name);
@@ -146,7 +146,29 @@ class Store extends ChangeNotifier {
 
   set accent(String value) {
     _meta.put('accent', value);
-    notifyListeners();
+    if (signedIn && profile.s('fav') != value) {
+      update(profile, {'fav': value});
+    } else {
+      notifyListeners();
+    }
+  }
+
+  void shareColour() {
+    if (signedIn && profile.s('fav').isEmpty) update(profile, {'fav': accent});
+  }
+
+  String? get partnerColour {
+    final v = partnerProfile?.s('fav') ?? '';
+    return v.isEmpty ? null : v;
+  }
+
+  bool get usePartnerColour => account('partnerColour') == true;
+
+  set usePartnerColour(bool on) => setAccount('partnerColour', on);
+
+  String get themeAccent {
+    final theirs = partnerColour;
+    return usePartnerColour && !solo && theirs != null ? theirs : accent;
   }
 
   bool get onboarded => _meta.get('onboarded') == true;
@@ -174,6 +196,28 @@ class Store extends ChangeNotifier {
 
   bool get isDemo => _me == 'demo';
 
+  String get usage {
+    final own = signedIn ? profile.s('usage') : '';
+    if (own.isNotEmpty) return own;
+    return _meta.get('usage') as String? ?? '';
+  }
+
+  bool get solo => usage == 'solo';
+
+  set usage(String value) {
+    _meta.put('usage', value);
+    if (signedIn) {
+      update(profile, {'usage': value});
+    } else {
+      notifyListeners();
+    }
+  }
+
+  void adoptUsage() {
+    final chosen = _meta.get('usage') as String? ?? '';
+    if (signedIn && chosen.isNotEmpty && profile.s('usage').isEmpty) update(profile, {'usage': chosen});
+  }
+
   Iterable<Item> all(String kind) => _items.values.where((i) => i.kind == kind && !i.deleted);
 
   List<Item> sorted(String kind, [int Function(Item a, Item b)? compare]) {
@@ -199,14 +243,7 @@ class Store extends ChangeNotifier {
     onLocalChange?.call();
   }
 
-  Item add(
-    String kind,
-    Map<String, dynamic> data, {
-    String? id,
-    String? author,
-    bool onlyMe = false,
-    DateTime? at,
-  }) {
+  Item add(String kind, Map<String, dynamic> data, {String? id, String? author, bool onlyMe = false, DateTime? at}) {
     final now = DateTime.now();
     final item = Item(
       id: id ?? const Uuid().v4(),
@@ -280,14 +317,7 @@ class Store extends ChangeNotifier {
     if (touched) notifyListeners();
   }
 
-  static final _blank = Item(
-    id: '',
-    kind: Kind.profile,
-    data: const {},
-    author: '',
-    createdAt: DateTime(2000),
-    updatedAt: DateTime(2000),
-  );
+  static final _blank = Item(id: '', kind: Kind.profile, data: const {}, author: '', createdAt: DateTime(2000), updatedAt: DateTime(2000));
 
   Item get profile => _items[_me] ?? _blank;
 
@@ -322,7 +352,7 @@ class Store extends ChangeNotifier {
     return own.isNotEmpty ? own : 'My partner';
   }
 
-  String get partnerFirst => partnerName.split(' ').first;
+  String get partnerFirst => partnerName == 'My partner' ? 'Partner' : partnerName.split(' ').first;
 
   bool isMine(Item item) => item.author == _me;
 
@@ -375,12 +405,7 @@ class Store extends ChangeNotifier {
         final next = nextYearly(s, now);
         final years = next.year - s.year;
         if (years > 0) {
-          out.add(Upcoming(
-            title: '$years ${years == 1 ? 'year' : 'years'} together',
-            date: next,
-            type: 'anniversary',
-            milestone: true,
-          ));
+          out.add(Upcoming(title: '$years ${years == 1 ? 'year' : 'years'} together', date: next, type: 'anniversary', milestone: true));
         }
       }
     }
@@ -427,19 +452,21 @@ class Store extends ChangeNotifier {
       if (date == null) continue;
       final at = nextRepeat(date, r.s('repeat', 'none'), now);
       if (!at.isAfter(now)) continue;
-      out.add(Alert('r:${r.id}', r.title, r.s('note').isEmpty ? 'Reminder from Dearly' : r.s('note'), at));
+      out.add(Alert('r:${r.id}', r.title, r.s('note').isEmpty ? 'Reminder from Ourly' : r.s('note'), at));
     }
     for (final u in upcomingDays()) {
       final offsets = u.item == null || !u.item!.data.containsKey('remind') ? const [0, 1, 7] : u.item!.ints('remind');
       for (final o in offsets) {
         final at = DateTime(u.date.year, u.date.month, u.date.day - o, 9);
         if (!at.isAfter(now)) continue;
-        out.add(Alert(
-          'd:${u.key}:$o',
-          o == 0 ? '${u.title} is today' : '${u.title} ${inDays(o)}',
-          o == 0 ? 'Make it a good one.' : 'A little time to plan something lovely.',
-          at,
-        ));
+        out.add(
+          Alert(
+            'd:${u.key}:$o',
+            o == 0 ? '${u.title} is today' : '${u.title} ${inDays(o)}',
+            o == 0 ? 'Make it a good one.' : 'A little time to plan something lovely.',
+            at,
+          ),
+        );
       }
     }
     for (final n in all(Kind.note)) {
@@ -450,6 +477,18 @@ class Store extends ChangeNotifier {
         out.add(Alert('n:${n.id}', 'A letter opens today', '${nameOf(n.author)} sealed it for you.', at));
       }
     }
+    final gifts = facts(aboutPartner: true, category: 'gifts').length;
+    if (gifts > 0 && !solo) {
+      for (final u in upcomingDays()) {
+        if (u.type != 'birthday' && u.type != 'anniversary') continue;
+        final at = DateTime(u.date.year, u.date.month, u.date.day - 7, 10);
+        if (!at.isAfter(now)) continue;
+        out.add(
+          Alert('gi:${u.key}', 'Gift ideas for ${u.title}', 'It is a week away. You saved $gifts ${gifts == 1 ? 'idea' : 'ideas'} for $partnerFirst.', at),
+        );
+      }
+    }
+    out.addAll(goalAlerts());
     out.sort((a, b) => a.at.compareTo(b.at));
     return out.take(limit).toList();
   }
@@ -481,9 +520,7 @@ class Store extends ChangeNotifier {
     Item? best;
     for (final n in all(Kind.note)) {
       if (!n.b('pinned') || capsuleSealed(n)) continue;
-      final better = best == null ||
-          (isMine(best) && !isMine(n)) ||
-          (isMine(best) == isMine(n) && n.createdAt.isAfter(best.createdAt));
+      final better = best == null || (isMine(best) && !isMine(n)) || (isMine(best) == isMine(n) && n.createdAt.isAfter(best.createdAt));
       if (better) best = n;
     }
     return best;

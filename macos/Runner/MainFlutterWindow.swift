@@ -10,7 +10,7 @@ class MainFlutterWindow: NSWindow {
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
-    self.title = "Dearly"
+    self.title = "Ourly"
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerWidgetChannel(flutterViewController.engine.binaryMessenger)

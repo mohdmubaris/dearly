@@ -62,12 +62,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "app.dearly" "\0"
-            VALUE "FileDescription", "Dearly" "\0"
+            VALUE "FileDescription", "Ourly" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "dearly" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 app.dearly. All rights reserved." "\0"
             VALUE "OriginalFilename", "dearly.exe" "\0"
-            VALUE "ProductName", "Dearly" "\0"
+            VALUE "ProductName", "Ourly" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

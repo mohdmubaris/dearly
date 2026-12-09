@@ -7,10 +7,9 @@ import 'package:provider/provider.dart';
 import '../../core/models.dart';
 import '../../data/store.dart';
 import '../../services/media.dart';
-import '../../ui/glass.dart';
-import '../../ui/motion.dart';
-import '../../ui/parts.dart';
-import '../../ui/theme.dart';
+import '../../ui/anim.dart';
+import '../../ui/kit.dart';
+import '../../ui/style.dart';
 import 'common.dart';
 
 class SlideScreen extends StatefulWidget {
@@ -49,12 +48,7 @@ class _SlideScreenState extends State<SlideScreen> {
     return out;
   }
 
-  static List<int> _neighbours(int i) => [
-    if (i % _n > 0) i - 1,
-    if (i % _n < _n - 1) i + 1,
-    if (i >= _n) i - _n,
-    if (i < _n * (_n - 1)) i + _n,
-  ];
+  static List<int> _neighbours(int i) => [if (i % _n > 0) i - 1, if (i % _n < _n - 1) i + 1, if (i >= _n) i - _n, if (i < _n * (_n - 1)) i + _n];
 
   void _shuffle() {
     final r = math.Random();
@@ -99,15 +93,7 @@ class _SlideScreenState extends State<SlideScreen> {
     });
     if (_solved) {
       final store = context.read<Store>();
-      store.add(Kind.game, {
-        'game': 'slide',
-        'status': 'done',
-        'moves': _moves,
-        'p1': store.me,
-        'p2': store.partnerId,
-        'turn': '',
-        'winner': store.me,
-      });
+      store.add(Kind.game, {'game': 'slide', 'status': 'done', 'moves': _moves, 'p1': store.me, 'p2': store.partnerId, 'turn': '', 'winner': store.me});
       Haptic.success();
       Celebrate.hearts(context, count: 22);
     }
@@ -123,6 +109,11 @@ class _SlideScreenState extends State<SlideScreen> {
     });
   }
 
+  void _use(String? photo) => setState(() {
+    _photo = photo;
+    _shuffle();
+  });
+
   int? _best(Store store) {
     int? best;
     for (final g in store.all(Kind.game)) {
@@ -136,7 +127,7 @@ class _SlideScreenState extends State<SlideScreen> {
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
     final media = context.watch<Media>();
-    final d = context.d;
+    final c = context.c;
     final photos = _photos(store);
     Uint8List? bytes;
     final photo = _photo;
@@ -145,153 +136,219 @@ class _SlideScreenState extends State<SlideScreen> {
       if (bytes == null) media.load(photo);
     }
     final best = _best(store);
-
-    Widget choice({required Widget child, required bool selected, required VoidCallback onTap}) => Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Tap(
-        onTap: onTap,
-        radius: 16,
-        child: AnimatedContainer(
-          duration: Motion.fast,
-          width: 58,
-          height: 58,
-          decoration: BoxDecoration(
-            color: d.field,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? d.primary : d.line, width: selected ? 2.5 : 1),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: child,
-        ),
-      ),
-    );
+    final blank = _tiles.indexOf(_blank);
+    final movable = _neighbours(blank);
 
     return GamePage(
-      title: 'Slide puzzle',
+      title: 'Photo puzzle',
+      intro: 'Slide the pieces to rebuild your photo.',
       onNew: () => setState(_shuffle),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Tag('$_moves ${_moves == 1 ? 'move' : 'moves'}', icon: Icons.swipe_rounded),
-              if (best != null) ...[const SizedBox(width: 8), Tag('Best $best', icon: Icons.emoji_events_rounded, color: d.warn)],
-            ],
-          ),
-          const SizedBox(height: 18),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Glass(
-              radius: 28,
-              padding: const EdgeInsets.all(8),
-              gradient: d.wash,
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    const gap = 6.0;
-                    final board = box.maxWidth;
-                    final tile = (board - gap * (_n - 1)) / _n;
-                    return Stack(
-                      children: [
-                        for (var id = 0; id < _n * _n; id++)
-                          if (id != _blank || _solved)
-                            AnimatedPositioned(
-                              key: ValueKey(id),
-                              duration: Motion.off(context) ? Duration.zero : const Duration(milliseconds: 180),
-                              curve: Motion.curve,
-                              left: (_tiles.indexOf(id) % _n) * (tile + gap),
-                              top: (_tiles.indexOf(id) ~/ _n) * (tile + gap),
-                              width: tile,
-                              height: tile,
-                              child: Tap(
-                                onTap: () => _tap(_tiles.indexOf(id)),
-                                radius: 16,
-                                scale: 0.96,
-                                haptic: false,
-                                child: _Piece(id: id, n: _n, board: board, bytes: bytes),
-                              ),
-                            ),
-                      ],
-                    );
-                  },
+          Center(
+            child: Panel(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              radius: 16,
+              child: IntrinsicHeight(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _Stat(label: 'Moves', value: '$_moves'),
+                    VerticalDivider(width: 1, color: c.line),
+                    _Stat(label: 'Best', value: best == null ? '-' : '$best'),
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          SizedBox(
-            height: 58,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              shrinkWrap: true,
-              children: [
-                choice(
-                  selected: _photo == null,
-                  onTap: () => setState(() {
-                    _photo = null;
-                    _shuffle();
-                  }),
-                  child: Icon(Icons.pin_rounded, color: d.muted),
-                ),
-                choice(selected: false, onTap: _add, child: Icon(Icons.add_photo_alternate_rounded, color: d.primary)),
-                for (final p in photos)
-                  choice(
-                    selected: _photo == p,
-                    onTap: () => setState(() {
-                      _photo = p;
-                      _shuffle();
-                    }),
-                    child: Photo(p),
+          const SizedBox(height: 16),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Panel(
+                color: c.sunken,
+                radius: 18,
+                padding: const EdgeInsets.all(6),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      const gap = 4.0;
+                      final board = box.maxWidth;
+                      final tile = (board - gap * (_n - 1)) / _n;
+                      return Stack(
+                        children: [
+                          for (var id = 0; id < _n * _n; id++)
+                            if (id != _blank || _solved)
+                              AnimatedPositioned(
+                                key: ValueKey(id),
+                                duration: Motion.off(context) ? Duration.zero : const Duration(milliseconds: 180),
+                                curve: Motion.curve,
+                                left: (_tiles.indexOf(id) % _n) * (tile + gap),
+                                top: (_tiles.indexOf(id) ~/ _n) * (tile + gap),
+                                width: tile,
+                                height: tile,
+                                child: Semantics(
+                                  button: !_solved && movable.contains(_tiles.indexOf(id)),
+                                  label: id == _blank ? 'Last piece' : 'Piece ${id + 1}',
+                                  hint: !_solved && movable.contains(_tiles.indexOf(id)) ? 'Slide into the gap' : null,
+                                  onTap: !_solved && movable.contains(_tiles.indexOf(id)) ? () => _tap(_tiles.indexOf(id)) : null,
+                                  excludeSemantics: true,
+                                  child: Pressable(
+                                    onTap: () => _tap(_tiles.indexOf(id)),
+                                    radius: 10,
+                                    haptic: false,
+                                    child: _Piece(id: id, n: _n, board: board, tile: tile, bytes: bytes),
+                                  ),
+                                ),
+                              ),
+                        ],
+                      );
+                    },
                   ),
-              ],
+                ),
+              ),
             ),
           ),
           if (_solved) ...[
-            const SizedBox(height: 22),
-            Text('Solved in $_moves moves', style: context.tt.titleLarge),
-            const SizedBox(height: 14),
-            PrimaryButton(
-              label: 'Play again',
-              icon: Icons.refresh_rounded,
-              onPressed: () => setState(_shuffle),
-              expand: false,
+            const SizedBox(height: 16),
+            Panel(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                children: [
+                  IconSquare(Icons.celebration_rounded, size: 48, color: c.ok),
+                  const SizedBox(height: 12),
+                  Text('Solved in $_moves ${_moves == 1 ? 'move' : 'moves'}', style: context.tt.titleLarge, textAlign: TextAlign.center),
+                  const SizedBox(height: 4),
+                  Text(
+                    best != null && _moves <= best ? 'That is the best so far.' : 'The best so far is ${best ?? _moves} moves.',
+                    style: context.tt.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  PrimaryButton(label: 'Play again', icon: Icons.refresh_rounded, onPressed: () => setState(_shuffle)),
+                ],
+              ),
             ),
           ],
+          Section(
+            title: 'Picture',
+            subtitle: 'Pick one of your memories, or add a photo just for this puzzle.',
+            action: 'Add a photo',
+            onAction: _add,
+            child: SizedBox(
+              height: 64,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  _Choice(
+                    label: 'Use numbers instead of a photo',
+                    selected: _photo == null,
+                    onTap: () => _use(null),
+                    child: Center(
+                      child: Text('123', style: context.tt.titleSmall?.copyWith(color: c.muted)),
+                    ),
+                  ),
+                  for (final p in photos) _Choice(label: 'Use this photo', selected: _photo == p, onTap: () => _use(p), child: Photo(p)),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: context.tt.labelSmall?.copyWith(color: context.c.muted)),
+        const SizedBox(height: 2),
+        Text(value, style: context.tt.titleLarge?.copyWith(height: 1.1)),
+      ],
+    ),
+  );
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({required this.label, required this.selected, required this.onTap, required this.child});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        onTap: onTap,
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: onTap,
+          radius: 14,
+          child: AnimatedContainer(
+            duration: Motion.fast,
+            width: 64,
+            height: 64,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: c.sunken,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: selected ? c.accent : c.line, width: selected ? 2.5 : 1),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Piece extends StatelessWidget {
-  const _Piece({required this.id, required this.n, required this.board, required this.bytes});
+  const _Piece({required this.id, required this.n, required this.board, required this.tile, required this.bytes});
 
   final int id;
   final int n;
   final double board;
+  final double tile;
   final Uint8List? bytes;
 
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
+    final c = context.c;
     final image = bytes;
+    final last = id == n * n - 1;
     if (image == null) {
       return Container(
-        decoration: BoxDecoration(
-          gradient: id == n * n - 1 ? d.gradient : null,
-          color: id == n * n - 1 ? null : d.glassStrong,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: d.stroke),
-        ),
+        decoration: BoxDecoration(color: last ? c.accent : c.soft, borderRadius: BorderRadius.circular(10)),
         alignment: Alignment.center,
-        child: id == n * n - 1
-            ? const Icon(Icons.favorite_rounded, color: Colors.white, size: 36)
-            : Text('${id + 1}', style: Fonts.display(size: 46, color: d.primary)),
+        child: last
+            ? Icon(Icons.favorite_rounded, color: c.onAccent, size: tile * 0.32)
+            : Text(
+                '${id + 1}',
+                style: context.tt.headlineMedium?.copyWith(color: c.accent, fontSize: tile * 0.38, height: 1),
+              ),
       );
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(10),
       child: OverflowBox(
         minWidth: board,
         maxWidth: board,

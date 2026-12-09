@@ -24,11 +24,9 @@ class Media extends ChangeNotifier {
   Remover? remover;
   String? folder;
 
-  static Future<Media> open() async =>
-      Media._(await Hive.openBox<Uint8List>('media'), await Hive.openBox<String>('media_queue'));
+  static Future<Media> open() async => Media._(await Hive.openBox<Uint8List>('media'), await Hive.openBox<String>('media_queue'));
 
-  bool get hasCamera =>
-      !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android);
+  bool get hasCamera => !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android);
 
   Future<List<String>> pick({bool camera = false, bool single = false, bool upload = true}) async {
     final files = <XFile>[];

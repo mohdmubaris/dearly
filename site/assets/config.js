@@ -1,5 +1,5 @@
 window.DEARLY = {
-  name: 'Dearly',
+  name: 'Ourly',
   tagline: 'Everything about the one you love.',
   supabaseUrl: '',
   supabaseKey: '',

@@ -161,7 +161,7 @@ function show(route, first = false) {
     failure(node);
   }
   current = { key, view };
-  document.title = `${TITLES[route.view] || TITLES.help} · Dearly`;
+  document.title = `${TITLES[route.view] || TITLES.help} · Ourly`;
   if (first) return;
   window.scrollTo({ top: 0, behavior: 'auto' });
   if (route.view === 'help' && route.article) return;

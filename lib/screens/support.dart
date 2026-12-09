@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -8,10 +10,9 @@ import '../core/dates.dart';
 import '../core/models.dart';
 import '../data/store.dart';
 import '../services/cloud.dart';
-import '../ui/glass.dart';
-import '../ui/motion.dart';
-import '../ui/parts.dart';
-import '../ui/theme.dart';
+import '../ui/anim.dart';
+import '../ui/kit.dart';
+import '../ui/style.dart';
 
 const _ticketCategories = [
   Choice('Question', 'Question', Icons.help_outline_rounded),
@@ -26,6 +27,12 @@ String _statusLabel(String status) => switch (status) {
   'resolved' => 'Solved',
   'closed' => 'Closed',
   _ => 'Open',
+};
+
+Color _statusColor(BuildContext context, String status) => switch (status) {
+  'pending' => context.c.ok,
+  'resolved' || 'closed' => context.c.muted,
+  _ => context.c.accent,
 };
 
 class SupportScreen extends StatefulWidget {
@@ -60,21 +67,39 @@ class _SupportScreenState extends State<SupportScreen> {
 
   void _reload() => setState(() => _tickets = context.read<Cloud>().tickets());
 
+  void _clearSearch() {
+    _search.clear();
+    setState(() => _query = '');
+  }
+
   Future<void> _newTicket() async {
-    final ticket = await showSheet<Ticket>(context, title: 'Ask for help', builder: (_) => const _TicketForm());
+    final ticket = await showSheet<Ticket>(
+      context,
+      title: 'Send us a message',
+      subtitle: 'Our reply shows up here in Help, under Your messages.',
+      builder: (_) => const _TicketForm(),
+    );
     if (ticket == null || !mounted) return;
     _reload();
     await open(context, _TicketPage(ticket: ticket));
     if (mounted) _reload();
   }
 
+  Future<void> _openTicket(Ticket ticket) async {
+    await open(context, _TicketPage(ticket: ticket));
+    if (mounted) _reload();
+  }
+
+  void _copy(String text, String message) {
+    Clipboard.setData(ClipboardData(text: text));
+    toast(context, message);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
+    final c = context.c;
     final q = _query.trim().toLowerCase();
-    final faq = Live.faq
-        .where((f) => q.isEmpty || f.title.toLowerCase().contains(q) || f.body.toLowerCase().contains(q))
-        .toList();
+    final faq = Live.faq.where((f) => q.isEmpty || f.title.toLowerCase().contains(q) || f.body.toLowerCase().contains(q)).toList();
     final categories = <String>[];
     for (final f in faq) {
       if (!categories.contains(f.category)) categories.add(f.category);
@@ -82,143 +107,172 @@ class _SupportScreenState extends State<SupportScreen> {
     final live = _live;
     final cloud = context.watch<Cloud>();
 
-    return Screen(
-      title: 'Help and support',
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 6, 16, 40 + MediaQuery.paddingOf(context).bottom),
+    final Widget contact;
+    if (live) {
+      contact = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppField(
-            controller: _search,
-            hint: 'Search help',
-            icon: Icons.search_rounded,
-            action: TextInputAction.search,
-            onChanged: (v) => setState(() => _query = v),
-          ),
-          if (faq.isEmpty)
-            const EmptyState(icon: Icons.search_off_rounded, title: 'Nothing matches that')
-          else
-            for (final category in categories) ...[
-              SectionTitle(category),
-              for (final f in faq.where((f) => f.category == category))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Glass(
-                    radius: 20,
-                    shadow: false,
-                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                    onTap: () => setState(() => _openFaq = _openFaq == f.id ? null : f.id),
-                    child: AnimatedSize(
-                      duration: Motion.medium,
-                      curve: Motion.curve,
-                      alignment: Alignment.topCenter,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(f.title, style: context.tt.titleSmall?.copyWith(fontSize: 15))),
-                              AnimatedRotation(
-                                duration: Motion.medium,
-                                turns: _openFaq == f.id ? 0.5 : 0,
-                                child: Icon(Icons.expand_more_rounded, color: d.muted),
-                              ),
-                            ],
-                          ),
-                          if (_openFaq == f.id) ...[
-                            const SizedBox(height: 8),
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: Text(f.body, style: context.tt.bodyMedium?.copyWith(color: d.muted)),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-
-          const SectionTitle('Contact us'),
-          if (live) ...[
-            PrimaryButton(label: 'Ask for help', icon: Icons.chat_bubble_rounded, onPressed: _newTicket),
-            if (cloud.supportHours.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 10, left: 4),
-                child: Text('We reply ${cloud.supportHours}', style: context.tt.bodySmall),
-              ),
-            if (cloud.supportEmail.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Tile(
-                leading: const IconBubble(Icons.alternate_email_rounded),
-                title: 'Email us',
-                subtitle: cloud.supportEmail,
-                trailing: Icon(Icons.copy_rounded, size: 18, color: d.muted),
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: cloud.supportEmail));
-                  toast(context, 'Email address copied');
-                },
-              ),
-            ],
+          PrimaryButton(label: 'Send us a message', icon: Icons.chat_bubble_outline_rounded, onPressed: _newTicket),
+          if (cloud.supportEmail.isNotEmpty) ...[
             const SizedBox(height: 12),
-            FutureBuilder<List<Ticket>>(
+            RowGroup(
+              children: [
+                RowItem(
+                  icon: Icons.alternate_email_rounded,
+                  title: 'Email us',
+                  subtitle: 'Tap to copy ${cloud.supportEmail}',
+                  trailing: Icon(Icons.copy_rounded, size: 18, color: c.muted),
+                  onTap: () => _copy(cloud.supportEmail, 'Email address copied'),
+                ),
+              ],
+            ),
+          ],
+        ],
+      );
+    } else if (AppConfig.supportUrl.isNotEmpty) {
+      contact = RowGroup(
+        children: [
+          RowItem(
+            icon: Icons.language_rounded,
+            title: 'Support website',
+            subtitle: 'Tap to copy the link: ${AppConfig.supportUrl}',
+            trailing: Icon(Icons.copy_rounded, size: 18, color: c.muted),
+            onTap: () => _copy(AppConfig.supportUrl, 'Link copied'),
+          ),
+        ],
+      );
+    } else {
+      contact = const RowGroup(
+        children: [
+          RowItem(icon: Icons.support_agent_rounded, title: 'Messages need a synced account', subtitle: 'Sign in with a synced account to message us'),
+        ],
+      );
+    }
+
+    return AppPage(
+      title: 'Help',
+      intro: 'Answers to common questions. Still stuck? Send us a message.',
+      children: [
+        InputField(
+          controller: _search,
+          hint: 'Search help',
+          icon: Icons.search_rounded,
+          action: TextInputAction.search,
+          onChanged: (v) => setState(() => _query = v),
+          suffix: _query.isEmpty ? null : RoundButton(icon: Icons.close_rounded, tooltip: 'Clear search', size: 40, plain: true, onTap: _clearSearch),
+        ),
+        if (faq.isEmpty)
+          const EmptyState(icon: Icons.search_off_rounded, title: 'Nothing matches that', message: 'Try other words, or send us a message below.')
+        else
+          for (var i = 0; i < categories.length; i++)
+            Section(
+              title: categories[i],
+              top: i == 0 ? 22 : 26,
+              child: RowGroup(
+                indent: 16,
+                children: [
+                  for (final f in faq.where((f) => f.category == categories[i]))
+                    _FaqRow(faq: f, open: _openFaq == f.id, onTap: () => setState(() => _openFaq = _openFaq == f.id ? null : f.id)),
+                ],
+              ),
+            ),
+        Section(title: 'Contact us', subtitle: live && cloud.supportHours.isNotEmpty ? 'We reply ${cloud.supportHours}' : null, child: contact),
+        if (live)
+          Section(
+            title: 'Your messages',
+            subtitle: 'What you sent us, and our replies',
+            child: FutureBuilder<List<Ticket>>(
               future: _tickets,
               builder: (context, snap) {
                 if (snap.connectionState != ConnectionState.done) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Shimmer(height: 64, radius: 20),
-                  );
+                  return const Skeleton(height: 64, radius: 20);
                 }
                 if (snap.hasError) {
-                  return Notice(
+                  return Callout(
                     icon: Icons.cloud_off_rounded,
-                    title: 'Could not load your requests',
+                    title: 'Could not load your messages. Tap to try again',
                     body: Cloud.friendly(snap.error!),
-                    color: d.warn,
+                    color: c.warn,
                     onTap: _reload,
                   );
                 }
                 final tickets = snap.data ?? const <Ticket>[];
-                return Column(
+                if (tickets.isEmpty) {
+                  return Panel(child: Text('Nothing here yet. Messages you send show up here with our replies.', style: context.tt.bodySmall));
+                }
+                return RowGroup(
                   children: [
                     for (final t in tickets)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Tile(
-                          leading: IconBubble(
-                            choiceOf(_ticketCategories, t.category).icon,
-                            color: t.status == 'pending' ? d.ok : null,
-                          ),
-                          title: t.subject,
-                          subtitle: '${_statusLabel(t.status)} · ${ago(t.updatedAt)}',
-                          trailing: Icon(Icons.chevron_right_rounded, color: d.faint),
-                          onTap: () async {
-                            await open(context, _TicketPage(ticket: t));
-                            if (mounted) _reload();
-                          },
-                        ),
+                      RowItem(
+                        leading: IconSquare(choiceOf(_ticketCategories, t.category).icon, size: 36, color: t.status == 'pending' ? c.ok : null),
+                        title: t.subject.isEmpty ? 'No subject' : t.subject,
+                        subtitle: 'Updated ${ago(t.updatedAt)}',
+                        trailing: TagLabel(_statusLabel(t.status), color: _statusColor(context, t.status)),
+                        chevron: true,
+                        onTap: () => _openTicket(t),
                       ),
                   ],
                 );
               },
             ),
-          ] else if (AppConfig.supportUrl.isNotEmpty)
-            Tile(
-              leading: const IconBubble(Icons.language_rounded),
-              title: 'Support portal',
-              subtitle: AppConfig.supportUrl,
-              trailing: Icon(Icons.copy_rounded, size: 18, color: d.muted),
-              onTap: () {
-                Clipboard.setData(const ClipboardData(text: AppConfig.supportUrl));
-                toast(context, 'Link copied');
-              },
-            )
-          else
-            const Tile(
-              leading: IconBubble(Icons.support_agent_rounded),
-              title: 'Sign in with a synced account to message us',
+          ),
+      ],
+    );
+  }
+}
+
+class _FaqRow extends StatelessWidget {
+  const _FaqRow({required this.faq, required this.open, required this.onTap});
+
+  final Faq faq;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      expanded: open,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () {
+            Haptic.light();
+            onTap();
+          },
+          highlightColor: c.ink.withValues(alpha: 0.04),
+          splashFactory: NoSplash.splashFactory,
+          child: AnimatedSize(
+            duration: Motion.medium,
+            curve: Motion.curve,
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(faq.title, style: context.tt.titleSmall)),
+                      const SizedBox(width: 8),
+                      AnimatedRotation(
+                        duration: Motion.medium,
+                        turns: open ? 0.5 : 0,
+                        child: Icon(Icons.expand_more_rounded, color: c.muted),
+                      ),
+                    ],
+                  ),
+                  if (open)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, right: 8),
+                      child: Text(faq.body, style: context.tt.bodyMedium?.copyWith(color: c.muted)),
+                    ),
+                ],
+              ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -251,11 +305,7 @@ class _TicketFormState extends State<_TicketForm> {
     }
     setState(() => _busy = true);
     try {
-      final ticket = await context.read<Cloud>().createTicket(
-        subject: _subject.text,
-        category: _category,
-        body: _body.text,
-      );
+      final ticket = await context.read<Cloud>().createTicket(subject: _subject.text, category: _category, body: _body.text);
       if (mounted) Navigator.of(context).pop(ticket);
     } catch (e) {
       if (!mounted) return;
@@ -269,12 +319,16 @@ class _TicketFormState extends State<_TicketForm> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      ChoiceRow(choices: _ticketCategories, value: _category, onChanged: (c) => setState(() => _category = c)),
+      Padding(
+        padding: const EdgeInsets.only(left: 2, bottom: 8),
+        child: Text('What is it about?', style: context.tt.labelLarge?.copyWith(fontSize: 14)),
+      ),
+      ChoicePills(choices: _ticketCategories, value: _category, onChanged: (c) => setState(() => _category = c)),
+      const SizedBox(height: 18),
+      InputField(controller: _subject, label: 'Subject', hint: 'A few words about it', autofocus: true, action: TextInputAction.next, maxLength: 120),
       const SizedBox(height: 14),
-      AppField(controller: _subject, label: 'Subject', autofocus: true, action: TextInputAction.next, maxLength: 120),
-      const SizedBox(height: 12),
-      AppField(controller: _body, label: 'How can we help?', maxLines: 8, minLines: 4, maxLength: 4000),
-      FormActions(onSave: _send, label: 'Send', loading: _busy),
+      InputField(controller: _body, label: 'Message', hint: 'Tell us what happened or what you need', maxLines: 8, minLines: 4, maxLength: 4000),
+      FormActions(onSave: _send, label: 'Send message', loading: _busy),
     ],
   );
 }
@@ -338,101 +392,109 @@ class _TicketPageState extends State<_TicketPage> {
     if (mounted) setState(() => _sending = false);
   }
 
+  Widget _bubble(BuildContext context, TicketMessage m, double maxWidth) {
+    final c = context.c;
+    final mine = !m.fromAdmin;
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: mine ? c.accent : c.surface,
+                  border: mine ? null : Border.all(color: c.line),
+                  borderRadius: BorderRadius.only(
+                    topLeft: const Radius.circular(18),
+                    topRight: const Radius.circular(18),
+                    bottomLeft: Radius.circular(mine ? 18 : 6),
+                    bottomRight: Radius.circular(mine ? 6 : 18),
+                  ),
+                ),
+                child: SelectableText(m.body, style: context.tt.bodyMedium?.copyWith(color: mine ? c.onAccent : c.ink)),
+              ),
+              const SizedBox(height: 4),
+              Text('${mine ? 'You' : '${AppConfig.appName} team'}, ${ago(m.createdAt)}', style: context.tt.bodySmall?.copyWith(fontSize: 11.5)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final d = context.d;
+    final c = context.c;
     final messages = _messages;
-    final closed = widget.ticket.status == 'closed';
-    return Screen(
-      title: widget.ticket.subject,
-      actions: [IconBtn(icon: Icons.refresh_rounded, tooltip: 'Refresh', onTap: _load)],
-      child: Column(
-        children: [
-          Expanded(
-            child: messages == null
-                ? Center(
-                    child: _error == null
-                        ? const HeartLoader()
-                        : Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(_error!, textAlign: TextAlign.center, style: context.tt.bodyMedium),
-                          ),
-                  )
-                : ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    itemCount: messages.length,
-                    itemBuilder: (context, i) {
-                      final m = messages[i];
-                      final mine = !m.fromAdmin;
-                      return Align(
-                        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Column(
-                              crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    gradient: mine ? d.gradient : null,
-                                    color: mine ? null : d.glassStrong,
-                                    border: mine ? null : Border.all(color: d.line),
-                                    borderRadius: BorderRadius.only(
-                                      topLeft: const Radius.circular(20),
-                                      topRight: const Radius.circular(20),
-                                      bottomLeft: Radius.circular(mine ? 20 : 6),
-                                      bottomRight: Radius.circular(mine ? 6 : 20),
-                                    ),
-                                  ),
-                                  child: SelectableText(
-                                    m.body,
-                                    style: context.tt.bodyMedium?.copyWith(color: mine ? Colors.white : d.ink),
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  '${mine ? 'You' : 'Dearly team'} · ${ago(m.createdAt)}',
-                                  style: context.tt.bodySmall?.copyWith(fontSize: 11.5),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          if (!closed)
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 6, 16, 14 + MediaQuery.paddingOf(context).bottom),
+    final ticket = widget.ticket;
+    final closed = ticket.status == 'closed';
+    final maxWidth = math.min(MediaQuery.sizeOf(context).width, 680.0) * 0.78;
+
+    final Widget body;
+    if (messages == null) {
+      body = Center(
+        child: _error == null
+            ? const Loader()
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center, style: context.tt.bodyMedium),
+                    const SizedBox(height: 14),
+                    SecondaryButton(label: 'Try again', icon: Icons.refresh_rounded, expand: false, onPressed: _load),
+                  ],
+                ),
+              ),
+      );
+    } else {
+      body = ListView.builder(
+        controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(pagePad, 4, pagePad, 16),
+        itemCount: messages.length + 1,
+        itemBuilder: (context, i) {
+          if (i == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Expanded(
-                    child: AppField(
-                      controller: _reply,
-                      hint: 'Write a reply',
-                      maxLines: 5,
-                      minLines: 1,
-                      maxLength: 4000,
-                    ),
-                  ),
+                  TagLabel(_statusLabel(ticket.status), color: _statusColor(context, ticket.status)),
                   const SizedBox(width: 10),
-                  IconBtn(
-                    icon: Icons.send_rounded,
-                    tooltip: 'Send',
-                    size: 52,
-                    filled: true,
-                    onTap: _sending ? null : _send,
-                  ),
+                  Expanded(child: Text(closed ? 'This request is closed' : 'Our replies show up here', style: context.tt.bodySmall)),
                 ],
               ),
+            );
+          }
+          return _bubble(context, messages[i - 1], maxWidth);
+        },
+      );
+    }
+
+    return AppPage(
+      title: ticket.subject.isEmpty ? 'Your message' : ticket.subject,
+      actions: [RoundButton(icon: Icons.refresh_rounded, tooltip: 'Check for new replies', onTap: _load)],
+      bottom: closed
+          ? Text(
+              'This request is closed. Send a new message from Help if you need more.',
+              textAlign: TextAlign.center,
+              style: context.tt.bodySmall?.copyWith(color: c.muted),
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: InputField(controller: _reply, hint: 'Write a reply', maxLines: 5, minLines: 1, maxLength: 4000),
+                ),
+                const SizedBox(width: 10),
+                RoundButton(icon: Icons.send_rounded, tooltip: 'Send reply', size: 50, filled: true, onTap: _sending ? null : _send),
+              ],
             ),
-        ],
-      ),
+      child: body,
     );
   }
 }

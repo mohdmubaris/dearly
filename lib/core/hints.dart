@@ -21,7 +21,7 @@ DateTime? partnerClock(Store store) {
   return DateTime.now().toUtc().add(Duration(seconds: offset.toInt()));
 }
 
-List<Hint> hintsFor(Store store, {int limit = 3}) {
+List<Hint> hintsFor(Store store, {int limit = 3, bool asks = true}) {
   final out = <Hint>[];
   final name = store.partnerFirst;
   final now = DateTime.now();
@@ -34,14 +34,14 @@ List<Hint> hintsFor(Store store, {int limit = 3}) {
   if (next != null && next.daysLeft <= 14 && !next.milestone) {
     final gifts = store.facts(aboutPartner: true, category: 'gifts').length;
     final when = next.daysLeft == 0 ? 'is today' : 'is ${inDays(next.daysLeft).toLowerCase()}';
-    out.add(Hint(
-      Icons.card_giftcard_rounded,
-      gifts == 0
-          ? '${next.title} $when. Save a gift idea.'
-          : '${next.title} $when. You saved $gifts gift ${gifts == 1 ? 'idea' : 'ideas'}.',
-      HintGo.partner,
-      'gifts',
-    ));
+    out.add(
+      Hint(
+        Icons.card_giftcard_rounded,
+        gifts == 0 ? '${next.title} $when. Save a gift idea.' : '${next.title} $when. You saved $gifts gift ${gifts == 1 ? 'idea' : 'ideas'}.',
+        HintGo.partner,
+        'gifts',
+      ),
+    );
   }
 
   final mood = store.moodOf(store.partnerId);
@@ -50,17 +50,16 @@ List<Hint> hintsFor(Store store, {int limit = 3}) {
     if (id == 'missing') {
       out.add(Hint(Icons.mail_rounded, '$name misses you. Leave a note.', HintGo.notes));
     } else if (id == 'stressed' || id == 'sad' || id == 'tired') {
-      final comfort = [
-        ...store.facts(aboutPartner: true, category: 'drinks'),
-        ...store.facts(aboutPartner: true, category: 'food'),
-      ];
+      final comfort = [...store.facts(aboutPartner: true, category: 'drinks'), ...store.facts(aboutPartner: true, category: 'food')];
       final phrase = moodPhrase(id);
-      out.add(Hint(
-        Icons.spa_rounded,
-        comfort.isEmpty ? '$name $phrase. Check in.' : '$name $phrase. ${comfort.first.text} might help.',
-        HintGo.partner,
-        comfort.isEmpty ? null : comfort.first.category,
-      ));
+      out.add(
+        Hint(
+          Icons.spa_rounded,
+          comfort.isEmpty ? '$name $phrase. Check in.' : '$name $phrase. ${comfort.first.text} might help.',
+          HintGo.partner,
+          comfort.isEmpty ? null : comfort.first.category,
+        ),
+      );
     }
   }
 
@@ -69,11 +68,9 @@ List<Hint> hintsFor(Store store, {int limit = 3}) {
     if (open == null || store.isMine(n)) continue;
     final left = daysBetween(now, open);
     if (left >= 0 && left <= 3) {
-      out.add(Hint(
-        Icons.lock_clock_rounded,
-        left == 0 ? 'A letter from $name opens today' : 'A letter from $name opens ${inDays(left).toLowerCase()}',
-        HintGo.notes,
-      ));
+      out.add(
+        Hint(Icons.lock_clock_rounded, left == 0 ? 'A letter from $name opens today' : 'A letter from $name opens ${inDays(left).toLowerCase()}', HintGo.notes),
+      );
       break;
     }
   }
@@ -91,13 +88,8 @@ List<Hint> hintsFor(Store store, {int limit = 3}) {
     }
   }
 
-  const prompts = {
-    'food': 'favourite dish',
-    'flowers': 'favourite flower',
-    'sizes': 'ring or clothes size',
-    'colors': 'favourite colour',
-  };
-  for (final entry in prompts.entries) {
+  const prompts = {'food': 'favourite dish', 'flowers': 'favourite flower', 'sizes': 'ring or clothes size', 'colors': 'favourite colour'};
+  for (final entry in asks ? prompts.entries : const <MapEntry<String, String>>[]) {
     if (store.facts(aboutPartner: true, category: entry.key).isEmpty) {
       out.add(Hint(Icons.edit_note_rounded, 'What is $name\'s ${entry.value}?', HintGo.partner, entry.key));
       break;

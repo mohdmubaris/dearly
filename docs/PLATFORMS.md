@@ -93,4 +93,4 @@ Serve `build/web` at `/app/` next to the `site/` folder (see the README).
 
 `.github/workflows/ios.yml` runs only when you start it (see "Signed builds and TestFlight from GitHub" above) and gives `dearly-ios-<version>-<build>`: a signed ipa, or an unsigned one when the signing secrets are missing.
 
-Settings come from the repository: add `SUPABASE_URL` and `SUPABASE_KEY` as secrets, and optionally `SUPPORT_URL`, `MAP_TILES`, `MAP_TILES_DARK`, `MAP_CREDIT`, `GOOGLE_IOS_CLIENT_ID` and `GOOGLE_WEB_CLIENT_ID` as variables (Settings > Secrets and variables > Actions). Without them the builds run in local mode.
+Settings come from the repository: add `SUPABASE_URL` and `SUPABASE_KEY` as secrets, and optionally `SUPPORT_URL`, `MAP_TILES`, `MAP_TILES_DARK`, `MAP_CREDIT`, `SOCIAL_SIGN_IN`, `GOOGLE_IOS_CLIENT_ID` and `GOOGLE_WEB_CLIENT_ID` as variables (Settings > Secrets and variables > Actions). Without them the builds run in local mode.

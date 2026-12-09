@@ -1,15 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show EagerGestureRecognizer, kPrimaryButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../data/store.dart';
-import '../../ui/glass.dart';
-import '../../ui/motion.dart';
-import '../../ui/parts.dart';
-import '../../ui/theme.dart';
+import '../../ui/anim.dart';
+import '../../ui/kit.dart';
+import '../../ui/style.dart';
 
 const doodlePaper = Color(0xFFFFFBF8);
 const _reference = 360.0;
@@ -39,8 +39,7 @@ List<_Stroke> _parse(Item item) {
     final w = s['w'];
     final p = s['p'];
     if (c is! num || p is! List) continue;
-    final stroke = _Stroke(c.toInt(), w is num ? w.toDouble() : 5)
-      ..points.addAll(p.whereType<num>().map((e) => e.toDouble()));
+    final stroke = _Stroke(c.toInt(), w is num ? w.toDouble() : 5)..points.addAll(p.whereType<num>().map((e) => e.toDouble()));
     if (stroke.points.length >= 2) out.add(stroke);
   }
   return out;
@@ -49,9 +48,7 @@ List<_Stroke> _parse(Item item) {
 void _paintStrokes(Canvas canvas, Size size, List<_Stroke> strokes) {
   final scale = size.width / _reference;
   for (final s in strokes) {
-    final pts = [
-      for (var i = 0; i + 1 < s.points.length; i += 2) Offset(s.points[i] * size.width, s.points[i + 1] * size.height),
-    ];
+    final pts = [for (var i = 0; i + 1 < s.points.length; i += 2) Offset(s.points[i] * size.width, s.points[i + 1] * size.height)];
     if (pts.isEmpty) continue;
     final paint = Paint()
       ..color = Color(s.color)
@@ -157,11 +154,14 @@ class DoodleScreen extends StatefulWidget {
 
 class _DoodleScreenState extends State<DoodleScreen> {
   static const _colors = [0xFF1F1A1D, 0xFFE8365D, 0xFFF2622E, 0xFFFFC83D, 0xFF0FA37F, 0xFF2F7BF6, 0xFF8B5CF6];
+  static const _colorNames = ['Black', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'];
   static const _widths = [3.0, 6.0, 12.0];
+  static const _widthNames = ['Thin', 'Medium', 'Thick'];
 
   final _sketch = _Sketch();
   int _color = _colors[1];
   double _width = _widths[1];
+  int? _pointer;
 
   @override
   void dispose() {
@@ -181,35 +181,151 @@ class _DoodleScreenState extends State<DoodleScreen> {
     toast(context, store.paired ? 'Sent to ${store.partnerFirst}' : 'Saved');
   }
 
+  Future<void> _delete(BuildContext sheet, Item item) async {
+    final store = context.read<Store>();
+    final ok = await confirm(
+      sheet,
+      title: 'Delete this drawing?',
+      message: store.paired ? 'It is removed for you and ${store.partnerFirst}. This cannot be undone.' : 'This cannot be undone.',
+    );
+    if (!ok) return;
+    store.remove(item);
+    if (sheet.mounted) Navigator.of(sheet).pop();
+  }
+
   void _view(Item item) {
     final store = context.read<Store>();
+    final mine = store.isMine(item);
     showSheet<void>(
       context,
-      title: store.isMine(item) ? 'You drew this' : '${store.partnerFirst} drew this',
-      builder: (c) => Column(
+      title: mine ? 'You drew this' : '${store.partnerFirst} drew this',
+      subtitle: ago(item.createdAt),
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           AspectRatio(
             aspectRatio: 4 / 3,
-            child: ClipRRect(borderRadius: BorderRadius.circular(20), child: DoodleView(item: item)),
+            child: Container(
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: sheet.c.line),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: DoodleView(item: item),
+              ),
+            ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(child: Text(ago(item.createdAt), style: context.tt.bodySmall)),
-              if (store.isMine(item))
-                SoftButton(
-                  label: 'Delete',
-                  icon: Icons.delete_outline_rounded,
-                  color: context.d.bad,
-                  onPressed: () {
-                    store.remove(item);
-                    Navigator.of(c).pop();
-                  },
-                ),
-            ],
-          ),
+          if (mine) ...[
+            const SizedBox(height: 16),
+            SecondaryButton(label: 'Delete drawing', icon: Icons.delete_outline_rounded, color: sheet.c.bad, onPressed: () => _delete(sheet, item)),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _canvas(Size size) {
+    Offset norm(Offset o) => Offset((o.dx / size.width).clamp(0.0, 1.0), (o.dy / size.height).clamp(0.0, 1.0));
+    return Semantics(
+      label: 'Drawing area. Draw with your finger.',
+      child: RawGestureDetector(
+        gestures: {EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(EagerGestureRecognizer.new, (_) {})},
+        child: Listener(
+          onPointerDown: (e) {
+            if (_pointer != null || (e.buttons & kPrimaryButton) == 0) return;
+            _pointer = e.pointer;
+            final p = norm(e.localPosition);
+            _sketch.start(_Stroke(_color, _width), p.dx, p.dy);
+          },
+          onPointerMove: (e) {
+            if (e.pointer != _pointer) return;
+            final p = norm(e.localPosition);
+            _sketch.extend(p.dx, p.dy);
+          },
+          onPointerUp: (e) {
+            if (e.pointer == _pointer) _pointer = null;
+          },
+          onPointerCancel: (e) {
+            if (e.pointer == _pointer) _pointer = null;
+          },
+          child: SizedBox(
+            width: size.width,
+            height: size.height,
+            child: ColoredBox(
+              color: doodlePaper,
+              child: CustomPaint(painter: _LivePainter(_sketch)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _swatch(int i) {
+    final value = _colors[i];
+    final selected = value == _color;
+    void pick() => setState(() => _color = value);
+    return Tooltip(
+      message: _colorNames[i],
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: '${_colorNames[i]} pen',
+        onTap: pick,
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: pick,
+          radius: 99,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(child: Swatch(value, size: 30, selected: selected)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _brush(int i) {
+    final c = context.c;
+    final width = _widths[i];
+    final selected = width == _width;
+    final label = '${_widthNames[i]} brush';
+    void pick() => setState(() => _width = width);
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        onTap: pick,
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: pick,
+          radius: 12,
+          child: AnimatedContainer(
+            duration: Motion.fast,
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? c.soft : c.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: selected ? c.accent : c.line, width: selected ? 1.5 : 1),
+            ),
+            child: Container(
+              width: width + 4,
+              height: width + 4,
+              decoration: BoxDecoration(
+                color: Color(_color),
+                shape: BoxShape.circle,
+                border: Border.all(color: c.ink.withValues(alpha: 0.14)),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -217,177 +333,120 @@ class _DoodleScreenState extends State<DoodleScreen> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<Store>();
-    final d = context.d;
+    final c = context.c;
+    final name = store.partnerFirst;
     final sent = store.sorted(Kind.doodle);
-    return Screen(
-      title: 'Doodle',
+    return AppPage(
+      title: 'Draw and send',
+      intro: store.paired ? 'Draw something for $name. It shows up on their Home screen.' : 'Draw something for $name. They see it once you are paired.',
       maxWidth: 600,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final gallery = sent.isEmpty ? 0.0 : 132.0;
-          final room = box.maxHeight - 176 - gallery - MediaQuery.paddingOf(context).bottom;
-          final height = math.max(140.0, math.min((box.maxWidth - 36) * 3 / 4, room));
-          final size = Size(height * 4 / 3, height);
-          Offset norm(Offset o) =>
-              Offset((o.dx / size.width).clamp(0.0, 1.0), (o.dy / size.height).clamp(0.0, 1.0));
-          return Column(
+      bottom: ListenableBuilder(
+        listenable: _sketch,
+        builder: (context, _) => PrimaryButton(label: 'Send to $name', icon: Icons.send_rounded, onPressed: _sketch.isEmpty ? null : _send),
+      ),
+      children: [
+        Panel(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 6),
-              Container(
-                width: size.width,
-                height: size.height,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), boxShadow: d.shadow),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: GestureDetector(
-                    onPanDown: (e) {
-                      final p = norm(e.localPosition);
-                      _sketch.start(_Stroke(_color, _width), p.dx, p.dy);
-                    },
-                    onPanUpdate: (e) {
-                      final p = norm(e.localPosition);
-                      _sketch.extend(p.dx, p.dy);
-                    },
-                    child: ColoredBox(
-                      color: doodlePaper,
-                      child: SizedBox.expand(child: CustomPaint(painter: _LivePainter(_sketch))),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final tallest = math.max(180.0, MediaQuery.sizeOf(context).height * 0.5);
+                  final width = math.min(box.maxWidth, tallest * 4 / 3);
+                  final size = Size(width, width * 3 / 4);
+                  return Center(
+                    child: Container(
+                      width: size.width,
+                      height: size.height,
+                      foregroundDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: c.line),
+                      ),
+                      child: ClipRRect(borderRadius: BorderRadius.circular(12), child: _canvas(size)),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              Wrap(alignment: WrapAlignment.center, children: [for (var i = 0; i < _colors.length; i++) _swatch(i)]),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (var i = 0; i < _widths.length; i++) ...[if (i > 0) const SizedBox(width: 6), _brush(i)],
+                  const Spacer(),
+                  ListenableBuilder(
+                    listenable: _sketch,
+                    builder: (context, _) => Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RoundButton(icon: Icons.undo_rounded, tooltip: 'Undo', size: 44, onTap: _sketch.isEmpty ? null : _sketch.undo),
+                        const SizedBox(width: 8),
+                        RoundButton(icon: Icons.delete_sweep_outlined, tooltip: 'Clear drawing', size: 44, onTap: _sketch.isEmpty ? null : _sketch.clear),
+                      ],
                     ),
                   ),
-                ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (final c in _colors)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: Tap(
-                          onTap: () => setState(() => _color = c),
-                          radius: 99,
-                          child: Semantics(
-                            button: true,
-                            selected: c == _color,
-                            label: 'Colour',
-                            child: AnimatedContainer(
-                              duration: Motion.fast,
-                              width: 38,
-                              height: 38,
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: c == _color ? d.ink : Colors.transparent, width: 2),
-                              ),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: Color(c),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: d.ink.withValues(alpha: 0.18)),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-                child: Row(
-                  children: [
-                    for (final w in _widths)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: Tap(
-                          onTap: () => setState(() => _width = w),
-                          radius: 14,
-                          child: AnimatedContainer(
-                            duration: Motion.fast,
-                            width: 42,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: w == _width ? d.tint : d.field,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: w == _width ? d.primary : d.line),
-                            ),
-                            alignment: Alignment.center,
-                            child: Container(
-                              width: w + 4,
-                              height: w + 4,
-                              decoration: BoxDecoration(color: Color(_color), shape: BoxShape.circle),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ListenableBuilder(
-                      listenable: _sketch,
-                      builder: (context, _) => Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconBtn(
-                            icon: Icons.undo_rounded,
-                            tooltip: 'Undo',
-                            size: 48,
-                            onTap: _sketch.isEmpty ? null : _sketch.undo,
-                          ),
-                          const SizedBox(width: 6),
-                          IconBtn(
-                            icon: Icons.delete_sweep_rounded,
-                            tooltip: 'Clear',
-                            size: 48,
-                            onTap: _sketch.isEmpty ? null : _sketch.clear,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: PrimaryButton(label: 'Send', icon: Icons.send_rounded, onPressed: _send, height: 48),
-                    ),
-                  ],
-                ),
-              ),
-              if (sent.isNotEmpty) ...[
-                const Spacer(),
-                SizedBox(
-                  height: 96,
+            ],
+          ),
+        ),
+        Section(
+          title: 'Drawings',
+          subtitle: sent.isEmpty ? null : 'Shared between you and $name. Tap one to see it bigger.',
+          child: sent.isEmpty
+              ? Panel(
+                  child: Row(
+                    children: [
+                      const IconSquare(Icons.draw_outlined, size: 36),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text('Drawings you send and get from $name show up here.', style: context.tt.bodySmall)),
+                    ],
+                  ),
+                )
+              : SizedBox(
+                  height: 104,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
                     itemCount: sent.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (context, i) => Tap(
-                      onTap: () => _view(sent[i]),
-                      radius: 16,
-                      child: SizedBox(
-                        width: 128,
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: d.line),
+                    itemBuilder: (context, i) {
+                      final item = sent[i];
+                      final mine = store.isMine(item);
+                      final when = ago(item.createdAt);
+                      return Semantics(
+                        button: true,
+                        label: mine ? 'Your drawing, $when' : '$name\'s drawing, $when',
+                        onTap: () => _view(item),
+                        excludeSemantics: true,
+                        child: Pressable(
+                          onTap: () => _view(item),
+                          radius: 14,
+                          child: SizedBox(
+                            width: 138,
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: Container(
+                                    clipBehavior: Clip.antiAlias,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: c.line),
+                                    ),
+                                    child: DoodleView(item: item),
+                                  ),
                                 ),
-                                clipBehavior: Clip.antiAlias,
-                                child: DoodleView(item: sent[i]),
-                              ),
+                                Positioned(left: 6, bottom: 6, child: PersonAvatar(me: mine, size: 24)),
+                              ],
                             ),
-                            Positioned(left: 6, bottom: 6, child: PersonAvatar(me: store.isMine(sent[i]), size: 24)),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
-                SizedBox(height: 18 + MediaQuery.paddingOf(context).bottom),
-              ],
-            ],
-          );
-        },
-      ),
+        ),
+      ],
     );
   }
 }

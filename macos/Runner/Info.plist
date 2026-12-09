@@ -13,7 +13,9 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>Ourly</string>
+	<key>CFBundleDisplayName</key>
+	<string>Ourly</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -36,7 +38,9 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Dearly uses your location only when you tap to pin a place on your map.</string>
+	<string>Ourly uses your location only when you tap to pin a place on your map.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ourly uses the microphone only while you record a voice note for your partner.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

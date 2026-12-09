@@ -26,6 +26,7 @@ env:
   MAP_TILES: ${{ vars.MAP_TILES }}
   MAP_TILES_DARK: ${{ vars.MAP_TILES_DARK }}
   MAP_CREDIT: ${{ vars.MAP_CREDIT }}
+  SOCIAL_SIGN_IN: ${{ vars.SOCIAL_SIGN_IN }}
   GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
   GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
   ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -139,7 +140,7 @@ jobs:
             -scheme Runner \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Dearly.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Ourly.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
@@ -151,7 +152,7 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         run: |
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Dearly.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Ourly.xcarchive" \
             -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
             -allowProvisioningUpdates \
@@ -159,13 +160,13 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           mkdir -p out
-          cp "$RUNNER_TEMP"/export/*.ipa "out/Dearly-${{ steps.version.outputs.name }}-${{ steps.version.outputs.number }}.ipa"
+          cp "$RUNNER_TEMP"/export/*.ipa "out/Ourly-${{ steps.version.outputs.name }}-${{ steps.version.outputs.number }}.ipa"
 
       - name: Send to TestFlight
         if: steps.signing.outputs.ready == 'true' && inputs.testflight
         run: |
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Dearly.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Ourly.xcarchive" \
             -exportPath "$RUNNER_TEMP/upload" \
             -exportOptionsPlist "$RUNNER_TEMP/upload.plist" \
             -allowProvisioningUpdates \
@@ -182,7 +183,7 @@ jobs:
             --dart-define-from-file=config/env.json
           mkdir -p Payload out
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qr "out/Dearly-${{ steps.version.outputs.name }}-${{ steps.version.outputs.number }}-unsigned.ipa" Payload
+          zip -qr "out/Ourly-${{ steps.version.outputs.name }}-${{ steps.version.outputs.number }}-unsigned.ipa" Payload
 
       - name: Remove the key
         if: always()
@@ -203,7 +204,7 @@ jobs:
           NUMBER: ${{ steps.version.outputs.number }}
         run: |
           {
-            echo "## Dearly for iOS $NAME ($NUMBER)"
+            echo "## Ourly for iOS $NAME ($NUMBER)"
             echo
             echo "Built with $(xcodebuild -version | head -n 1) and the iOS $(xcrun --sdk iphoneos --show-sdk-version) SDK."
             echo
